@@ -16,7 +16,7 @@ const TANDA = 40;
 /** Con más fiestas que esto, un solo aviso a los seguidores en vez de uno por fiesta. */
 const AVISO_UNICO = 3;
 const CIUDADES = ['Barcelona', 'Madrid', 'Alicante'] as const;
-const FUENTE: Record<ScannedEvent['source'], string> = { xceed: 'Xceed', ra: 'Resident Advisor', fourvenues: 'Fourvenues' };
+const FUENTE: Record<ScannedEvent['source'], string> = { xceed: 'Xceed', ra: 'Resident Advisor', fourvenues: 'Fourvenues', ticketclub: 'Ticketclub' };
 
 const idDe = (grupo: ScannedEvent[]) => grupo.map((e) => e.id).sort().join('|');
 

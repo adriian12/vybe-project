@@ -15,6 +15,9 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *   · **Resident Advisor**: su GraphQL público, con la zona de cada ciudad
  *     (Barcelona 20, Madrid 41, Alicante 613), con line-up, géneros, precio,
  *     edad mínima, dirección y coordenadas.
+ *   · **Ticketclub**: la tienda del Grupo Kapital (Teatro Kapital, Fabrik,
+ *     Vogue…), de Fever. Estado de Angular de la portada y de cada ficha, con
+ *     la sala geolocalizada; Kapital sale una vez por noche (dos semanas).
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -33,7 +36,7 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
 };
 
 interface Fila {
-  source: 'xceed' | 'ra';
+  source: 'xceed' | 'ra' | 'ticketclub';
   source_id: string;
   city: string;
   title: string;
@@ -226,6 +229,122 @@ const residentAdvisor = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// --------------------------------------------------------------- Ticketclub
+/**
+ * Ticketclub (ticketclub.es) es la tienda de Fever con la marca del Grupo
+ * Kapital: Teatro Kapital, Fabrik, Vogue… Es una web de Angular que trae los
+ * datos en `<script id="ng-state">`: la portada, todos los planes (son pocos);
+ * la ficha de cada plan, la sala con dirección y coordenadas, las sesiones y,
+ * en los planes de todas las noches (Kapital), los días a la venta.
+ */
+const TICKETCLUB = 'https://www.ticketclub.es/es';
+/** Código de ciudad de Fever → ciudad del escáner. */
+const CIUDAD_FEVER: Record<string, string> = { MAD: 'madrid', BCN: 'barcelona', ALC: 'alicante' };
+/** Categorías de Fever que no son géneros de música. */
+const NO_GENERO = /party|event|nightlife|concert|genre|social|seasonal|category|bono|cultural/i;
+/** Un plan de todas las noches sale una vez por noche, sólo las dos próximas semanas. */
+const DIAS_RECURRENTE = 14;
+
+type PlanTc = { id: number; name: string; image?: string; start_date?: string; last_available_date?: string; price?: { amount?: number }; venues?: { city_code?: string; name?: string }[] };
+
+const estadoAngular = async (url: string): Promise<Record<string, unknown>> => {
+  const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' } });
+  if (!r.ok) throw new Error(`TICKETCLUB_${r.status}`);
+  const m = (await r.text()).match(/<script id="ng-state"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('TICKETCLUB_SIN_DATOS');
+  return JSON.parse(m[1]) as Record<string, unknown>;
+};
+const clave = <T,>(s: Record<string, unknown>, prefijo: string): T | undefined =>
+  Object.entries(s).find(([k]) => k.startsWith(prefijo))?.[1] as T | undefined;
+
+/** Fever da las fechas del listado en UTC sin zona («2026-11-29T22:00:00»). */
+const utc = (v: string | undefined): string | null => (v ? new Date(/[zZ]|[+-]\d{2}:?\d{2}$/.test(v) ? v : `${v}Z`).toISOString() : null);
+
+/**
+ * La portada se lee una vez por escaneo, aunque se pida ciudad a ciudad (se
+ * vacía al empezar cada uno). `paginated_plans_1_20_…` = `[{ city, plans }]`;
+ * en noviembre de 2026 eran 14 planes, todos en esa primera página.
+ */
+let planesTc: Promise<PlanTc[]> | null = null;
+const listaTicketclub = (): Promise<PlanTc[]> =>
+  (planesTc ??= estadoAngular(TICKETCLUB).then((s) => {
+    const grupos = Object.entries(s)
+      .filter(([k]) => k.startsWith('paginated_plans'))
+      .flatMap(([, v]) => (Array.isArray(v) ? v : [v])) as { plans?: PlanTc[] }[];
+    const planes = grupos.flatMap((g) => g?.plans ?? []);
+    return [...new Map(planes.filter((p) => p?.id && p.name).map((p) => [p.id, p])).values()];
+  }));
+
+const ticketclub = async (ciudad: string): Promise<Fila[]> => {
+  const planes = (await listaTicketclub()).filter((p) => p.venues?.some((v) => CIUDAD_FEVER[v.city_code ?? ''] === ciudad));
+  const filas: Fila[] = [];
+  for (const p of planes) {
+    await new Promise((r) => setTimeout(r, 300));
+    const url = `${TICKETCLUB}/plans/${p.id}`;
+    let s: Record<string, unknown> = {};
+    try {
+      s = await estadoAngular(url);
+    } catch {
+      // Sin ficha: sólo lo del listado (sin dirección ni horas exactas).
+    }
+    const d = clave<{
+      defaultPlace?: { name?: string; address?: string; latitude?: number; longitude?: number };
+      categories?: string[];
+      firstActiveSessionDate?: string;
+      multipleSessions?: boolean;
+      defaultSession?: { startsAtIso?: string; endsAtIso?: string };
+    }>(s, 'PLAN_DETAIL_') ?? {};
+    const lugar = d.defaultPlace ?? {};
+    const artistas = clave<{ artists?: unknown }>(s, 'plan-artists:')?.artists;
+    const base: Omit<Fila, 'source_id' | 'start_at' | 'end_at' | 'price'> = {
+      source: 'ticketclub',
+      city: CIUDADES[ciudad].nombre,
+      title: p.name.trim(),
+      place_name: texto(lugar.name) ?? texto(p.venues?.[0]?.name),
+      address: texto(lugar.address),
+      latitude: typeof lugar.latitude === 'number' ? lugar.latitude : null,
+      longitude: typeof lugar.longitude === 'number' ? lugar.longitude : null,
+      image_url: texto(p.image),
+      ticket_url: url,
+      genres: (d.categories ?? []).filter((c) => !NO_GENERO.test(c)),
+      lineup: nombres(artistas),
+      min_age: null,
+      synced_at: ahora(),
+    };
+    const ini = d.defaultSession?.startsAtIso ?? d.firstActiveSessionDate;
+    const fin = d.defaultSession?.endsAtIso;
+    const dias = Object.entries(clave<{ dates?: Record<string, { minTicketPrice?: number }> }>(s, 'PLAN_AVAILABILITY_')?.dates ?? {});
+    // Kapital vende cada noche en el mismo plan: una fila por noche.
+    if (d.multipleSessions && dias.length > 3 && ini) {
+      const hora = new Date(ini).getTime() - new Date(`${ini.slice(0, 10)}T00:00:00${ini.slice(19)}`).getTime();
+      const dura = fin ? new Date(fin).getTime() - new Date(ini).getTime() : null;
+      const limite = Date.now() + DIAS_RECURRENTE * 86_400_000;
+      for (const [dia, info] of dias.sort(([a], [b]) => a.localeCompare(b))) {
+        const inicio = new Date(new Date(`${dia}T00:00:00${ini.slice(19)}`).getTime() + hora);
+        if (inicio.getTime() < Date.now() - 6 * 3_600_000 || inicio.getTime() > limite) continue;
+        filas.push({
+          ...base,
+          source_id: `${p.id}-${dia}`,
+          start_at: inicio.toISOString(),
+          end_at: dura ? new Date(inicio.getTime() + dura).toISOString() : null,
+          price: info?.minTicketPrice ?? p.price?.amount ?? null,
+        });
+      }
+      continue;
+    }
+    const inicio = (ini ? new Date(ini).toISOString() : null) ?? utc(p.start_date);
+    if (!inicio) continue;
+    filas.push({
+      ...base,
+      source_id: String(p.id),
+      start_at: inicio,
+      end_at: (fin ? new Date(fin).toISOString() : null) ?? utc(p.last_available_date),
+      price: p.price?.amount ?? null,
+    });
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -370,11 +489,12 @@ serve(async (req: Request): Promise<Response> => {
   const ciudades = (body.cities ?? Object.keys(CIUDADES)).filter((c) => c in CIUDADES);
   const resumen: Record<string, Record<string, number | string>> = {};
   let guardadas = 0;
+  planesTc = null;
 
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    for (const [fuente, leer] of [['xceed', xceed], ['ra', residentAdvisor]] as const) {
+    for (const [fuente, leer] of [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub]] as const) {
       try {
         const lista = await leer(ciudad);
         filas.push(...lista);

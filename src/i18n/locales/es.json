@@ -2293,7 +2293,7 @@
             "allCities": "Todas",
             "search": "Buscar fiesta, sala o artista",
             "scan": "Escanear",
-            "scanning": "Escaneando Xceed y Resident Advisor…",
+            "scanning": "Escaneando Xceed, Resident Advisor y Ticketclub…",
             "scanned_one": "{{count}} fiesta escaneada",
             "scanned_other": "{{count}} fiestas escaneadas",
             "scanError": "No se ha podido escanear. Prueba otra vez en un rato.",
@@ -2304,7 +2304,7 @@
             "imported_one": "{{count}} fiesta añadida a {{app}}",
             "imported_other": "{{count}} fiestas añadidas a {{app}}",
             "more": "Ver más ({{count}})",
-            "note": "Fiestas de Barcelona, Madrid y Alicante en Xceed y Resident Advisor. «Repetida»: ya hay una fiesta con ese nombre esa noche. Fourvenues no se escanea: bloquea a los robots.",
+            "note": "Fiestas de Barcelona, Madrid y Alicante en Xceed, Resident Advisor y Ticketclub (Teatro Kapital, Fabrik, Vogue…). «Repetida»: ya hay una fiesta con ese nombre esa noche. Fourvenues no se escanea: bloquea a los robots.",
             "importing": "Añadiendo {{done}}/{{total}}"
         },
         "tickets": {

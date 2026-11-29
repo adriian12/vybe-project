@@ -2293,7 +2293,7 @@
             "allCities": "Totes",
             "search": "Cerca festa, sala o artista",
             "scan": "Escanejar",
-            "scanning": "Escanejant Xceed i Resident Advisor…",
+            "scanning": "Escanejant Xceed, Resident Advisor i Ticketclub…",
             "scanned_one": "{{count}} festa escanejada",
             "scanned_other": "{{count}} festes escanejades",
             "scanError": "No s'ha pogut escanejar. Torna-ho a provar d'aquí a una estona.",
@@ -2304,7 +2304,7 @@
             "imported_one": "{{count}} festa afegida a {{app}}",
             "imported_other": "{{count}} festes afegides a {{app}}",
             "more": "Veure més ({{count}})",
-            "note": "Festes de Barcelona, Madrid i Alacant a Xceed i Resident Advisor. «Repetida»: ja hi ha una festa amb aquest nom aquella nit. Fourvenues no s'escaneja: bloqueja els robots.",
+            "note": "Festes de Barcelona, Madrid i Alacant a Xceed, Resident Advisor i Ticketclub (Teatro Kapital, Fabrik, Vogue…). «Repetida»: ja hi ha una festa amb aquest nom aquella nit. Fourvenues no s'escaneja: bloqueja els robots.",
             "importing": "Afegint {{done}}/{{total}}"
         },
         "tickets": {

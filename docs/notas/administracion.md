@@ -95,6 +95,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   nuevo, una fila más (con sus variantes de nombre). Quedan con RRPP las
   fiestas de Sala Sunset, La Santa, Son Fusteret y «Club» (PARAO), que no
   tienen micrositio conocido.
+- **Ticketclub en el escáner** (migración 155, 29-11-2026): ticketclub.es es
+  la tienda de Fever del Grupo Kapital (Teatro Kapital, Fabrik, Vogue/VG
+  Fuenlabrada). Es Angular: los datos van en `<script id="ng-state">`. La
+  portada trae todos los planes (`paginated_plans_1_20_…`; eran 14), y la
+  ficha `/es/plans/<id>` la sala con dirección y coordenadas
+  (`PLAN_DETAIL_…defaultPlace`), la sesión y los días a la venta
+  (`PLAN_AVAILABILITY_…`). Las fechas del listado van en UTC sin zona; las de
+  la ficha, con zona. Kapital vende todas las noches en un solo plan: sale
+  una fila por noche (`<id>-<día>`) de las dos próximas semanas. Las
+  categorías de Fever que no son música («Bono Cultural Joven», «Seasonal»…)
+  no pasan a géneros. Fabrik está en Humanes, dentro del radio de Madrid.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident
