@@ -2293,7 +2293,7 @@
             "allCities": "Alle",
             "search": "Party, Club oder Künstler suchen",
             "scan": "Scannen",
-            "scanning": "Xceed, Resident Advisor und Ticketclub werden gescannt…",
+            "scanning": "Xceed, Resident Advisor, Ticketclub und Fever werden gescannt…",
             "scanned_one": "{{count}} Party gescannt",
             "scanned_other": "{{count}} Partys gescannt",
             "scanError": "Scannen fehlgeschlagen. Versuch es später noch einmal.",
@@ -2304,7 +2304,7 @@
             "imported_one": "{{count}} Party zu {{app}} hinzugefügt",
             "imported_other": "{{count}} Partys zu {{app}} hinzugefügt",
             "more": "Mehr anzeigen ({{count}})",
-            "note": "Partys in Barcelona, Madrid und Alicante auf Xceed, Resident Advisor und Ticketclub (Teatro Kapital, Fabrik, Vogue…). „Doppelt“: An diesem Abend gibt es schon eine Party mit diesem Namen. Fourvenues wird nicht gescannt: Es blockiert Roboter.",
+            "note": "Partys in Barcelona, Madrid und Alicante auf Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) und Fever. „Doppelt“: An diesem Abend gibt es schon eine Party mit diesem Namen. Fourvenues wird nicht gescannt: Es blockiert Roboter.",
             "importing": "Wird hinzugefügt {{done}}/{{total}}"
         },
         "tickets": {

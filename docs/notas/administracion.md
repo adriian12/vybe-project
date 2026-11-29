@@ -106,6 +106,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   una fila por noche (`<id>-<día>`) de las dos próximas semanas. Las
   categorías de Fever que no son música («Bono Cultural Joven», «Seasonal»…)
   no pasan a géneros. Fabrik está en Humanes, dentro del radio de Madrid.
+  El panel ordena por fecha y enseña 60 por página: las de Fabrik (a partir
+  del 5-12) no salían en la primera; se encuentran buscando «fabrik».
+- **Fever en el escáner** (migración 156): `feverup.com/es/<ciudad>/vida-nocturna-clubs`,
+  estado de Angular en `<script id="serverapp-state">` (el lector es el mismo
+  que Ticketclub). Sólo el bloque `plan_grid` (el carrusel recomienda museos),
+  planes de dos noches como mucho (los de meses son rutas de bares y pases),
+  sin pub crawls, bingos, shishas ni casinos, y sin los planes que ya trae
+  Ticketclub (mismos ids). La ficha es `/m/<id>` (`PlanService.getPlanDetail`,
+  con sala y coordenadas); la parrilla de Alicante enseña planes de Murcia o
+  Valencia y se descartan por `citySlug`. Noviembre de 2026: 20 en Madrid, 6 en
+  Barcelona, 0 en Alicante.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident

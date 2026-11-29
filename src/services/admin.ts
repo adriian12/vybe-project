@@ -133,7 +133,7 @@ export interface BulkEventFeatures {
 
 export interface ScannedEvent {
   id: string;
-  source: 'xceed' | 'ra' | 'fourvenues' | 'ticketclub';
+  source: 'xceed' | 'ra' | 'fourvenues' | 'ticketclub' | 'fever';
   city: string;
   title: string;
   startAt: string;

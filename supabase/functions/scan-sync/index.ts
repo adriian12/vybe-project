@@ -18,6 +18,8 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *   · **Ticketclub**: la tienda del Grupo Kapital (Teatro Kapital, Fabrik,
  *     Vogue…), de Fever. Estado de Angular de la portada y de cada ficha, con
  *     la sala geolocalizada; Kapital sale una vez por noche (dos semanas).
+ *   · **Fever** (feverup.com): su categoría de vida nocturna, sólo fiestas de
+ *     una o dos noches (sin rutas de bares ni pases) y sin las de Ticketclub.
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -36,7 +38,7 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
 };
 
 interface Fila {
-  source: 'xceed' | 'ra' | 'ticketclub';
+  source: 'xceed' | 'ra' | 'ticketclub' | 'fever';
   source_id: string;
   city: string;
   title: string;
@@ -250,7 +252,8 @@ type PlanTc = { id: number; name: string; image?: string; start_date?: string; l
 const estadoAngular = async (url: string): Promise<Record<string, unknown>> => {
   const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' } });
   if (!r.ok) throw new Error(`TICKETCLUB_${r.status}`);
-  const m = (await r.text()).match(/<script id="ng-state"[^>]*>([\s\S]*?)<\/script>/);
+  // Ticketclub lo llama `ng-state`; feverup.com, `serverapp-state`.
+  const m = (await r.text()).match(/<script id="(?:ng-state|serverapp-state)"[^>]*>([\s\S]*?)<\/script>/);
   if (!m) throw new Error('TICKETCLUB_SIN_DATOS');
   return JSON.parse(m[1]) as Record<string, unknown>;
 };
@@ -340,6 +343,95 @@ const ticketclub = async (ciudad: string): Promise<Fila[]> => {
       start_at: inicio,
       end_at: (fin ? new Date(fin).toISOString() : null) ?? utc(p.last_available_date),
       price: p.price?.amount ?? null,
+    });
+  }
+  return filas;
+};
+
+// -------------------------------------------------------------------- Fever
+/**
+ * feverup.com: la categoría «Vida nocturna y clubs» de cada ciudad
+ * (`/es/<ciudad>/vida-nocturna-clubs`), con el mismo estado de Angular que
+ * Ticketclub. Mezcla fiestas con rutas de bares, bingos, shishas o pases de
+ * meses, y el carrusel de abajo recomienda museos: sólo se toma la parrilla,
+ * sólo planes de una o dos noches y sin los que ya trae Ticketclub (son los
+ * mismos planes de Fever con otra tienda).
+ */
+const FEVER = 'https://feverup.com';
+const NO_FIESTA = /pub ?crawl|bar ?crawl|bares|bingo|shisha|casino|tour|tarjeta regalo|gift|night ?pass|nightcard/i;
+/** Un plan que dura más que esto es un pase o una ruta, no una fiesta. */
+const MAX_DURACION_MS = 2 * 86_400_000;
+
+type PlanFever = {
+  id: number;
+  name: string;
+  cover_image?: string;
+  price_info?: { amount?: number };
+  first_active_session_date?: string;
+  last_active_session_date?: string;
+  location?: { name?: string };
+};
+
+const fever = async (ciudad: string): Promise<Fila[]> => {
+  const s = await estadoAngular(`${FEVER}/es/${ciudad}/vida-nocturna-clubs`);
+  const esqueleto = clave<{ skeleton?: { type?: string; content?: { plans?: PlanFever[] } }[] }>(s, 'WhatPlanFilterService.getWPFSkeleton');
+  const deTicketclub = new Set((await listaTicketclub().catch(() => [])).map((p) => p.id));
+  const planes = [
+    ...new Map(
+      (esqueleto?.skeleton ?? [])
+        .filter((b) => b.type === 'plan_grid')
+        .flatMap((b) => b.content?.plans ?? [])
+        .map((p) => [p.id, p]),
+    ).values(),
+  ].filter((p) => {
+    const ini = Date.parse(p.first_active_session_date ?? '');
+    const fin = Date.parse(p.last_active_session_date ?? '');
+    return (
+      p.id && p.name && !deTicketclub.has(p.id) && !NO_FIESTA.test(p.name) &&
+      Number.isFinite(ini) && Number.isFinite(fin) && fin - ini <= MAX_DURACION_MS && fin > Date.now() - 6 * 3_600_000
+    );
+  });
+
+  const filas: Fila[] = [];
+  for (const p of planes) {
+    await new Promise((r) => setTimeout(r, 300));
+    const url = `${FEVER}/m/${p.id}`;
+    let f: Record<string, unknown> = {};
+    try {
+      f = await estadoAngular(url);
+    } catch {
+      continue;
+    }
+    const d = clave<{
+      citySlug?: string;
+      defaultPlace?: { name?: string; address?: string; latitude?: number; longitude?: number };
+      defaultSession?: { startsAtIso?: string; endsAtIso?: string };
+      firstActiveSessionDate?: string;
+    }>(f, 'PlanService.getPlanDetail') ?? {};
+    // La parrilla de Alicante enseña también planes de Murcia o Valencia.
+    if (d.citySlug && d.citySlug !== ciudad) continue;
+    const lugar = d.defaultPlace ?? {};
+    const ini = d.defaultSession?.startsAtIso ?? d.firstActiveSessionDate ?? p.first_active_session_date;
+    if (!ini) continue;
+    const fin = d.defaultSession?.endsAtIso;
+    filas.push({
+      source: 'fever',
+      source_id: String(p.id),
+      city: CIUDADES[ciudad].nombre,
+      title: p.name.trim(),
+      start_at: new Date(ini).toISOString(),
+      end_at: fin ? new Date(fin).toISOString() : null,
+      place_name: texto(lugar.name) ?? texto(p.location?.name),
+      address: texto(lugar.address),
+      latitude: typeof lugar.latitude === 'number' ? lugar.latitude : null,
+      longitude: typeof lugar.longitude === 'number' ? lugar.longitude : null,
+      image_url: texto(p.cover_image),
+      ticket_url: url,
+      genres: [],
+      lineup: nombres(clave<{ artists?: unknown }>(f, 'plan-artists:')?.artists),
+      price: p.price_info?.amount ?? null,
+      min_age: null,
+      synced_at: ahora(),
     });
   }
   return filas;
@@ -494,7 +586,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    for (const [fuente, leer] of [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub]] as const) {
+    for (const [fuente, leer] of [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever]] as const) {
       try {
         const lista = await leer(ciudad);
         filas.push(...lista);
