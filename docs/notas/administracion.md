@@ -108,6 +108,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   no pasan a géneros. Fabrik está en Humanes, dentro del radio de Madrid.
   El panel ordena por fecha y enseña 60 por página: las de Fabrik (a partir
   del 5-12) no salían en la primera; se encuentran buscando «fabrik».
+- **Fiestas importadas sin ubicación** (30-11-2026): había 160 sin coordenadas
+  (no salían en el mapa ni al buscar la ciudad). Causas: Nominatim no casa
+  calles en castellano con su nombre en valenciano o catalán («Calle San
+  Francisco» de Alicante es «Carrer de Sant Francesc»), RA pone a veces un
+  punto redondeado (41.0, 2.0) y la importación no se repetía al encontrar la
+  sala después. Se pusieron a mano las de 25 salas (Joy Eslava, Kapital, Otto
+  Zutz, Mirablau, Underclub…), también en `scanned_events`; y `scan-sync`
+  ahora, tras guardar, completa las fiestas importadas (`external_source =
+  'scan'`) que siguen sin ubicación. Al ponerla, `platform_events_location_changed`
+  enciende Entrar y Flechazo. Quedan las «TBA»/secretas y Hood Dogs, Seven,
+  NIX, Quartier Pedralbes, Cohete y Casa Montjuïc (sin dirección clara).
 - **Fever en el escáner** (migración 156): `feverup.com/es/<ciudad>/vida-nocturna-clubs`,
   estado de Angular en `<script id="serverapp-state">` (el lector es el mismo
   que Ticketclub). Sólo el bloque `plan_grid` (el carrusel recomienda museos),

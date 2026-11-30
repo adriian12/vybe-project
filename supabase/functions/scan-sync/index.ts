@@ -652,6 +652,30 @@ serve(async (req: Request): Promise<Response> => {
       }
       guardadas += Math.min(200, unicas.length - i);
     }
+
+    // Las fiestas ya importadas sin ubicación (la sala no se encontró al
+    // importarla) la toman en cuanto un escaneo la encuentra: antes se
+    // quedaban fuera del mapa para siempre (29-11-2026: 160 en Madrid,
+    // Barcelona y Alicante).
+    const porPunto = new Map<string, { lat: number; lng: number; ids: string[] }>();
+    for (const f of unicas) {
+      if (f.latitude === null || f.longitude === null) continue;
+      const k = `${f.latitude},${f.longitude}`;
+      const g = porPunto.get(k) ?? { lat: f.latitude, lng: f.longitude, ids: [] };
+      g.ids.push(`${f.source}:${f.source_id}`);
+      porPunto.set(k, g);
+    }
+    for (const g of porPunto.values()) {
+      for (let i = 0; i < g.ids.length; i += 100) {
+        const { error } = await supabase
+          .from('events')
+          .update({ latitude: g.lat, longitude: g.lng, requires_location: true })
+          .eq('external_source', 'scan')
+          .in('external_id', g.ids.slice(i, i + 100))
+          .is('latitude', null);
+        if (error) console.error('scan-sync ubicaciones:', error.message);
+      }
+    }
   }
 
   return json({ saved: guardadas, cities: resumen });
