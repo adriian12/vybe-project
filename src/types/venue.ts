@@ -116,6 +116,8 @@ export interface Event {
    * edición sola (`generate_recurring_events()`).
    */
   recurrence?: 'none' | 'weekly' | 'biweekly';
+  /** Serie semanal a la que pertenece (157): cada día es una fiesta propia. */
+  seriesId?: string | null;
 }
 
 export interface EventCode {
@@ -154,3 +156,14 @@ export interface VenueStats {
   eventsCount: number;
   avgAttendance: number;
 }
+
+/** Serie semanal (157). `days`: 1 = lunes … 7 = domingo. */
+export interface EventSeries {
+  id: string;
+  days: number[];
+  until: string | null;
+  active: boolean;
+}
+
+/** Qué se borra de una serie: sólo ese día, ese y los siguientes, o todos. */
+export type SeriesDeleteScope = 'one' | 'following' | 'all';

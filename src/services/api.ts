@@ -1,5 +1,5 @@
 import { User, Message, Report, ReportType, MatchConnection } from '@/types/user';
-import { Venue, VenueType, Event, EventAccess, VenueStats } from '@/types/venue';
+import { Venue, VenueType, Event, EventAccess, VenueStats, EventSeries, SeriesDeleteScope } from '@/types/venue';
 import { supabase } from '@/integrations/supabase/client';
 import { Json, Tables, TablesUpdate } from '@/integrations/supabase/types';
 import { calculateDistance } from '@/services/geo';
@@ -122,7 +122,7 @@ const EVENTO_LISTA =
   'id, name, venue_id, place_name, place_type, external_source, city, region, start_date, end_date, ' +
   'min_age, max_age, theme, dress_code, price, booking_url, poster_url, max_capacity, featured_until, ' +
   'place_slug, slug, requires_location, entry_enabled, entry_method, swipe_enabled, show_headcount, show_gender_split, ' +
-  'recurrence, latitude, longitude, address';
+  'recurrence, series_id, latitude, longitude, address';
 
 /**
  * Columnas de otra persona que el móvil puede leer (094). Nunca `profiles(*)`:
@@ -227,6 +227,7 @@ const dbEventToEvent = (dbEvent: EventRow, venue?: Partial<VenueRow>): Event => 
   showHeadcount: dbEvent.show_headcount ?? false,
   showGenderSplit: dbEvent.show_gender_split ?? false,
   recurrence: (dbEvent.recurrence as Event['recurrence']) ?? 'none',
+  seriesId: dbEvent.series_id ?? null,
   // La dirección, la del evento si la tiene (migración 082) y si no la del
   // local: la tarjeta de «Cómo llegar» la necesita escrita, no sólo el punto.
   location:
@@ -1435,6 +1436,49 @@ export const api = {
   deleteEvent: async (eventId: string): Promise<void> => {
     const { error } = await supabase.from('events').delete().eq('id', eventId);
     if (error) throw new ApiError('DELETE_EVENT_FAILED', 'No se pudo eliminar el evento');
+  },
+
+  /**
+   * Borra de una serie semanal (157): sólo este día, este y los siguientes o
+   * todos los que no han pasado. Sin serie, borra la fiesta sin más.
+   */
+  deleteEventOccurrences: async (eventId: string, scope: SeriesDeleteScope): Promise<void> => {
+    const { error } = await supabase.rpc('delete_event_occurrences' as never, { p_event_id: eventId, p_scope: scope } as never);
+    if (error) throw new ApiError('DELETE_EVENT_FAILED', 'No se pudo eliminar el evento');
+  },
+
+  /** Repite la fiesta cada semana los días marcados (1 = lunes … 7 = domingo). */
+  setEventWeekly: async (eventId: string, days: number[], until: string | null): Promise<string> => {
+    const { data, error } = await supabase.rpc('set_event_weekly' as never, {
+      p_event_id: eventId,
+      p_days: days,
+      p_until: until,
+    } as never);
+    if (error) throw new ApiError('SERIES_FAILED', error.message);
+    return String(data ?? '');
+  },
+
+  /** Los días de una serie que empiezan después de `after` (para «este y los siguientes»). */
+  getSeriesOccurrencesAfter: async (seriesId: string, after: string): Promise<{ id: string; startDate: string }[]> => {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id, start_date')
+      .eq('series_id' as never, seriesId as never)
+      .gt('start_date', after)
+      .order('start_date');
+    if (error) throw new ApiError('SERIES_FAILED', error.message);
+    return (data ?? []).map((e) => ({ id: e.id, startDate: e.start_date }));
+  },
+
+  /** Días y final de una serie, para enseñar «Cada viernes y sábado». */
+  getEventSeries: async (seriesId: string): Promise<EventSeries | null> => {
+    const { data } = await supabase
+      .from('event_series' as never)
+      .select('id, days, until, active')
+      .eq('id', seriesId)
+      .maybeSingle();
+    const fila = data as { id: string; days: number[]; until: string | null; active: boolean } | null;
+    return fila ? { id: fila.id, days: fila.days, until: fila.until, active: fila.active } : null;
   },
 
   // ==========================================================================

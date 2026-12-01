@@ -998,12 +998,6 @@
             "genre": "Género musical",
             "posterDrop": "Sube el cartel del evento",
             "selectFile": "Seleccionar archivo",
-            "recurrent": "Evento recurrente",
-            "recurrence": {
-                "weekly": "Cada semana",
-                "biweekly": "Cada dos semanas"
-            },
-            "recurrentHelp": "Crearemos la siguiente edición sola, con los mismos datos.",
             "publish": "Publicar evento",
             "editEvent": "Editar evento",
             "saveChanges": "Guardar cambios",
@@ -4532,5 +4526,47 @@
         "login": "Ya tengo cuenta",
         "keepBrowsing": "Seguir mirando",
         "banner": "Estás viendo Fiestea sin cuenta"
+    },
+    "series": {
+        "toggle": "Se repite cada semana",
+        "days": "Qué días",
+        "until": "Hasta (opcional)",
+        "noDays": "Marca al menos un día de la semana",
+        "help": "Crearemos las próximas 4 semanas con los mismos datos y cada noche añadiremos la siguiente. Si cierra pasada la medianoche, pon la hora de cierre: se entiende que es el día siguiente.",
+        "failed": "La fiesta se ha creado, pero no se ha podido repetir cada semana",
+        "every": "Cada {{days}}",
+        "and": "y",
+        "badge": "Cada semana",
+        "dayShort": {
+            "1": "L",
+            "2": "M",
+            "3": "X",
+            "4": "J",
+            "5": "V",
+            "6": "S",
+            "7": "D"
+        },
+        "dayLong": {
+            "1": "lunes",
+            "2": "martes",
+            "3": "miércoles",
+            "4": "jueves",
+            "5": "viernes",
+            "6": "sábado",
+            "7": "domingo"
+        },
+        "deleteTitle": "¿Qué quieres borrar de «{{name}}»?",
+        "deleteBody": "Esta fiesta se repite cada semana. Los días que ya han pasado no se borran.",
+        "scope": {
+            "one": "Sólo este día",
+            "following": "Este y los siguientes",
+            "all": "Todos los días"
+        },
+        "scopeHelp": {
+            "one": "Los demás días siguen igual.",
+            "following": "La repetición acaba antes de este día.",
+            "all": "Se borran todos los que quedan y deja de repetirse."
+        },
+        "editScopeTitle": "¿A qué días aplicar los cambios?"
     }
 }

@@ -1,4 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { SeriesDeleteDialog } from '@/components/events/series-delete-dialog';
+import type { SeriesDeleteScope } from '@/types/venue';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -217,7 +219,9 @@ const VenueDashboardPage = () => {
   // Repetir una fiesta: el formulario se abre con su configuración.
   const [duplicating, setDuplicating] = useState<VybeEvent | null>(null);
   const [eventFilter, setEventFilter] = useState<EventFilter>('live');
-  const [toDelete, setToDelete] = useState<{ id: string; name: string } | null>(null);
+  // Series semanales desplegadas en la lista (se ven todos sus días).
+  const [seriesAbiertas, setSeriesAbiertas] = useState<Set<string>>(new Set());
+  const [toDelete, setToDelete] = useState<{ id: string; name: string; seriesId?: string | null } | null>(null);
   const [toBoost, setToBoost] = useState<{ id: string; name: string } | null>(null);
   const [boosting, setBoosting] = useState(false);
   // Business lleva un destacado al mes (migración 126): cuántos le quedan.
@@ -388,6 +392,17 @@ const VenueDashboardPage = () => {
       clearInterval(reloj);
     };
   }, [liveEvent]);
+
+  // De una fiesta semanal se elige qué borrar: ese día, los siguientes o todos.
+  const handleDeleteSeries = async (id: string, scope: SeriesDeleteScope) => {
+    try {
+      await api.deleteEventOccurrences(id, scope);
+      await Promise.all([refreshEvents(), loadAllSummary()]);
+      toast({ title: t('venue.events.deleted') });
+    } catch {
+      toast({ title: t('common.error'), variant: 'destructive' });
+    }
+  };
 
   const handleDeleteEvent = async () => {
     if (!toDelete) return;
@@ -574,12 +589,22 @@ const VenueDashboardPage = () => {
             bookingUrl: undefined as string | undefined,
             featured: false,
             count: row.checkIns,
+            seriesId: null as string | null | undefined,
+            seriesMore: 0,
           }))
       : myEvents
           .filter((event) => {
             const start = new Date(event.startDate).getTime();
             return eventFilter === 'live' ? start <= ahora : start > ahora;
           })
+          .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
+          // Una fiesta semanal sale una vez: la más próxima, con cuántas quedan.
+          .filter(
+            (event, _, todas) =>
+              !event.seriesId ||
+              seriesAbiertas.has(event.seriesId) ||
+              todas.find((o) => o.seriesId === event.seriesId) === event,
+          )
           .map((event) => ({
             id: event.id,
             name: event.name,
@@ -589,6 +614,11 @@ const VenueDashboardPage = () => {
             bookingUrl: event.bookingUrl,
             featured: Boolean(event.featuredUntil && new Date(event.featuredUntil).getTime() > ahora),
             count: intencionesDe(event.id)?.intents ?? 0,
+            seriesId: event.seriesId,
+            seriesMore: event.seriesId
+              && !seriesAbiertas.has(event.seriesId)
+              ? myEvents.filter((o) => o.seriesId === event.seriesId && o.id !== event.id && new Date(o.startDate).getTime() > ahora).length
+              : 0,
           }));
 
   // ------------------------------------------------------------ piezas
@@ -917,6 +947,27 @@ const VenueDashboardPage = () => {
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                             <span className="max-w-full truncate font-display text-title-card">{event.name}</span>
+                            {event.seriesId && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  // Despliega o recoge los días de la serie sin abrir la edición.
+                                  e.stopPropagation();
+                                  const sid = event.seriesId as string;
+                                  setSeriesAbiertas((prev) => {
+                                    const next = new Set(prev);
+                                    if (next.has(sid)) next.delete(sid);
+                                    else next.add(sid);
+                                    return next;
+                                  });
+                                }}
+                                aria-expanded={seriesAbiertas.has(event.seriesId)}
+                                className="press rounded-full bg-ink/10 px-2 py-0.5 text-caption font-bold text-ink/70"
+                              >
+                                {t('series.badge')}
+                                {event.seriesMore > 0 && ` · +${event.seriesMore}`}
+                              </button>
+                            )}
                           </p>
                           <p className="truncate text-body-sm text-ink/55">
                             {fecha} · {formatHourRange(event.startDate, event.endDate)}
@@ -996,7 +1047,7 @@ const VenueDashboardPage = () => {
                                   </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem
-                                  onClick={() => setToDelete({ id: event.id, name: event.name })}
+                                  onClick={() => setToDelete({ id: event.id, name: event.name, seriesId: event.seriesId })}
                                   className="text-destructive focus:text-destructive"
                                 >
                                   <Trash2 size={15} className="mr-2" />
@@ -1428,7 +1479,13 @@ const VenueDashboardPage = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={Boolean(toDelete)} onOpenChange={(open) => !open && setToDelete(null)}>
+      <SeriesDeleteDialog
+        event={toDelete?.seriesId ? toDelete : null}
+        onClose={() => setToDelete(null)}
+        onConfirm={handleDeleteSeries}
+      />
+
+      <AlertDialog open={Boolean(toDelete && !toDelete.seriesId)} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('venue.events.deleteTitle', { name: toDelete?.name ?? '' })}</AlertDialogTitle>

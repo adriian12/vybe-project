@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import LineupEditor from '@/components/lineup-editor';
 import { LineupArtist } from '@/lib/lineup';
 import { useForm } from 'react-hook-form';
@@ -21,6 +21,14 @@ import { track } from '@/lib/observability';
 import { cn } from '@/lib/utils';
 import { Event } from '@/types/venue';
 import MusicSelect from '@/components/music-select';
+import {
+  SeriesEditScope,
+  WEEKLY_OFF,
+  WeeklyRepeat,
+  WeeklyRepeatValue,
+  isoWeekday,
+  sameDayWithTimes,
+} from '@/components/events/weekly-repeat';
 import PosterPicker from '@/components/poster-picker';
 
 interface EventFormData {
@@ -150,9 +158,16 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
 
   const [isLoading, setIsLoading] = useState(false);
   const repitiendo = Boolean(template && !event);
-  const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'biweekly'>(
-    repitiendo ? (template?.recurrence ?? 'none') : 'none',
-  );
+  // Se repite cada semana (157): cada día es una fiesta propia de la serie.
+  const [semanal, setSemanal] = useState<WeeklyRepeatValue>(WEEKLY_OFF);
+  const [alcance, setAlcance] = useState<'one' | 'following'>('one');
+  const enSerie = Boolean(event?.seriesId);
+  useEffect(() => {
+    if (!event?.seriesId) return;
+    void api.getEventSeries(event.seriesId).then((serie) => {
+      if (serie?.active) setSemanal({ enabled: true, days: serie.days, until: serie.until ?? '' });
+    });
+  }, [event?.seriesId]);
 
   // El cartel se guarda aparte del formulario: el fichero no viaja por
   // react-hook-form, sólo la vista previa para enseñarlo antes de crear.
@@ -201,6 +216,10 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
   const etiqueta = 'mb-1 block text-caption font-extrabold uppercase tracking-wide text-ink';
 
   const onSubmit = async (data: EventFormData) => {
+    if (semanal.enabled && semanal.days.length === 0) {
+      toast({ title: t('series.noDays'), variant: 'destructive' });
+      return;
+    }
     const { inicio, fin } = combinar(data.date, data.startTime, data.endTime);
 
     if (Number.isNaN(inicio.getTime()) || Number.isNaN(fin.getTime())) {
@@ -250,7 +269,7 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
         bookingUrl: data.bookingUrl?.trim() || undefined,
         description: data.description?.trim() || undefined,
         maxCapacity: capacity && capacity > 0 ? capacity : undefined,
-        recurrence,
+        recurrence: 'none',
         posterUrl,
         lineup,
         location: { latitude: ubicacion.latitude, longitude: ubicacion.longitude },
@@ -264,6 +283,20 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
 
       if (event) {
         await api.updateEvent(event.id, eventData);
+        if (enSerie && alcance === 'following') {
+          // Los días siguientes toman los cambios, cada uno en su fecha.
+          const siguientes = await api.getSeriesOccurrencesAfter(event.seriesId as string, event.startDate);
+          for (const o of siguientes) {
+            const horas = sameDayWithTimes(o.startDate, data.startTime, data.endTime);
+            await api.updateEvent(o.id, { ...eventData, startDate: horas.start.toISOString(), endDate: horas.end.toISOString() });
+          }
+        }
+        if (semanal.enabled && semanal.days.length) {
+          await api.setEventWeekly(event.id, semanal.days, semanal.until || null);
+        } else if (enSerie && !semanal.enabled) {
+          // Apagar la repetición: la serie acaba en este día.
+          await api.setEventWeekly(event.id, semanal.days.length ? semanal.days : [isoWeekday(data.date)], data.date);
+        }
         await venueService
           .setCapacity(event.id, eventData.maxCapacity ?? null, 0.9)
           .catch(() => undefined);
@@ -292,10 +325,15 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
             .save(newEvent.id, ajustes)
             .catch(() => toast({ title: t('venue.liveSettings.afterCreateFailed'), variant: 'destructive' }));
         }
+        if (semanal.enabled && semanal.days.length) {
+          await api
+            .setEventWeekly(newEvent.id, semanal.days, semanal.until || null)
+            .catch(() => toast({ title: t('series.failed'), variant: 'destructive' }));
+        }
         setAjustes(DEFAULT_LIVE_SETTINGS);
-        track('venue_event_created', { eventId: newEvent.id, recurrence });
+        track('venue_event_created', { eventId: newEvent.id, weekly: semanal.enabled ? semanal.days.join('') : 'no' });
         reset();
-        setRecurrence('none');
+        setSemanal(WEEKLY_OFF);
         setPosterFile(null);
         setPosterPreview(null);
         await refreshEvents();
@@ -474,54 +512,8 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
           />
         </div>
 
-        {!editando && (
-        <div className="space-y-3 rounded-xl bg-[#F5F5F7] p-3.5">
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="ev-recurrent" className="font-display text-title-card">
-              {t('venue.events.recurrent')}
-            </label>
-            {/* Interruptor propio: el de la aplicación es amarillo encendido y
-                sobre este panel desaparecería. */}
-            <button
-              id="ev-recurrent"
-              type="button"
-              role="switch"
-              aria-checked={recurrence !== 'none'}
-              onClick={() => setRecurrence((r) => (r === 'none' ? 'weekly' : 'none'))}
-              className={cn(
-                'press relative h-6 w-11 shrink-0 rounded-full transition-colors',
-                recurrence !== 'none' ? 'bg-ink' : 'bg-ink/20',
-              )}
-            >
-              <span
-                className={cn(
-                  'absolute left-0 top-0.5 h-5 w-5 rounded-full transition-transform duration-200 [transition-timing-function:var(--ease-out)]',
-                  recurrence !== 'none' ? 'translate-x-[22px] bg-party-primary' : 'translate-x-0.5 bg-white',
-                )}
-              />
-            </button>
-          </div>
-          {recurrence !== 'none' && (
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-1">
-              {(['weekly', 'biweekly'] as const).map((opcion) => (
-                <button
-                  key={opcion}
-                  type="button"
-                  onClick={() => setRecurrence(opcion)}
-                  aria-pressed={recurrence === opcion}
-                  className={cn(
-                    'press h-9 rounded-md text-caption font-bold',
-                    recurrence === opcion ? 'bg-ink text-party-primary' : 'text-ink/60',
-                  )}
-                >
-                  {t(`venue.events.recurrence.${opcion}`)}
-                </button>
-              ))}
-            </div>
-          )}
-          <p className="text-caption text-ink/60">{t('venue.events.recurrentHelp')}</p>
-        </div>
-        )}
+        <WeeklyRepeat value={semanal} onChange={setSemanal} firstDate={watch('date')} idPrefix="ev-weekly" />
+        {enSerie && semanal.enabled && <SeriesEditScope value={alcance} onChange={setAlcance} />}
 
         <div>
           <label htmlFor="ev-booking" className={etiqueta}>

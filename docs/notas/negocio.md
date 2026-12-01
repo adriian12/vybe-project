@@ -319,3 +319,29 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     nace ya del negocio: `a_events_route_claimed_place`.
   - **Limitación:** se reclama una clave de sala exacta. Variantes del mismo
     local («Studio76 Club» y «TBA - STUDIO 76 - MADRID») son salas distintas.
+
+## Fiestas que se repiten cada semana (157)
+
+- Tardeos de bar (Molly Malone: viernes y sábado de 17:00 a 04:00). Se marca
+  en el formulario del negocio y en el de administración: días de la semana,
+  horario (si cierra antes de abrir, acaba al día siguiente) y «hasta».
+- `event_series` guarda días (1 = lunes … 7 = domingo, ISO), hora de inicio y
+  duración en hora de Madrid, `until`, `exdates` y `active`. Cada día es una
+  fiesta propia en `events` con `series_id` (su tablón, su gente, su slug).
+- `fill_event_series` deja creadas las próximas 4 semanas copiando **la última
+  fiesta de la serie** (todas las columnas y sus `ticket_types` con la venta
+  movida). El cron `vybe-eventos-recurrentes` (05:00) llama a
+  `generate_recurring_events()`, que ahora sólo rellena series. Las copias no
+  avisan a seguidores (`vybe.quiet_events`).
+- `set_event_weekly(evento, días, hasta)` crea o cambia la serie y quita los
+  días futuros que ya no tocan. Apagar el interruptor al editar = la serie
+  acaba ese día. `delete_event_occurrences(evento, 'one'|'following'|'all')`:
+  un día suelto se apunta en `exdates` para no recrearlo; «todos» borra los
+  que no han pasado y desactiva la serie. Los pasados nunca se borran.
+- Al editar un día se elige «Sólo este día» o «Este y los siguientes» (el
+  cliente aplica el cambio a cada día siguiente con su fecha).
+- El límite de fiestas activas del plan cuenta una serie como una.
+- Listas: la serie sale una vez (la más próxima) con la etiqueta «Cada
+  semana · +N»; en el negocio la etiqueta despliega los días; en
+  administración salen todos al buscar.
+- No se copian los tramos de precio de las entradas (`save_ticket_price_tiers`).

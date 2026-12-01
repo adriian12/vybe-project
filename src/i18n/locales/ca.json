@@ -998,12 +998,6 @@
             "genre": "Gènere musical",
             "posterDrop": "Puja el cartell de l'esdeveniment",
             "selectFile": "Seleccionar fitxer",
-            "recurrent": "Esdeveniment recurrent",
-            "recurrence": {
-                "weekly": "Cada setmana",
-                "biweekly": "Cada dues setmanes"
-            },
-            "recurrentHelp": "Crearem la següent edició automàticament amb les mateixes dades.",
             "publish": "Publicar esdeveniment",
             "editEvent": "Editar l'esdeveniment",
             "saveChanges": "Desar els canvis",
@@ -4532,5 +4526,47 @@
         "login": "Ja tinc compte",
         "keepBrowsing": "Continuar mirant",
         "banner": "Estàs veient Fiestea sense compte"
+    },
+    "series": {
+        "toggle": "Es repeteix cada setmana",
+        "days": "Quins dies",
+        "until": "Fins (opcional)",
+        "noDays": "Marca almenys un dia de la setmana",
+        "help": "Crearem les properes 4 setmanes amb les mateixes dades i cada nit afegirem la següent. Si tanca passada la mitjanit, posa l'hora de tancament: s'entén que és el dia següent.",
+        "failed": "La festa s'ha creat, però no s'ha pogut repetir cada setmana",
+        "every": "Cada {{days}}",
+        "and": "i",
+        "badge": "Cada setmana",
+        "dayShort": {
+            "1": "Dl",
+            "2": "Dt",
+            "3": "Dc",
+            "4": "Dj",
+            "5": "Dv",
+            "6": "Ds",
+            "7": "Dg"
+        },
+        "dayLong": {
+            "1": "dilluns",
+            "2": "dimarts",
+            "3": "dimecres",
+            "4": "dijous",
+            "5": "divendres",
+            "6": "dissabte",
+            "7": "diumenge"
+        },
+        "deleteTitle": "Què vols esborrar de «{{name}}»?",
+        "deleteBody": "Aquesta festa es repeteix cada setmana. Els dies que ja han passat no s'esborren.",
+        "scope": {
+            "one": "Només aquest dia",
+            "following": "Aquest i els següents",
+            "all": "Tots els dies"
+        },
+        "scopeHelp": {
+            "one": "La resta de dies queden igual.",
+            "following": "La repetició acaba abans d'aquest dia.",
+            "all": "S'esborren tots els que queden i deixa de repetir-se."
+        },
+        "editScopeTitle": "A quins dies s'apliquen els canvis?"
     }
 }

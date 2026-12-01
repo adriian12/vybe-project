@@ -19,6 +19,14 @@ import LocationPicker, { PickedLocation } from '@/components/venue/location-pick
 import EventLiveSettings from '@/components/venue/event-live-settings';
 import { DEFAULT_LIVE_SETTINGS, EventLiveSettings as Ajustes, eventSettingsService } from '@/services/event-settings';
 import { Event } from '@/types/venue';
+import {
+  SeriesEditScope,
+  WEEKLY_OFF,
+  WeeklyRepeat,
+  WeeklyRepeatValue,
+  isoWeekday,
+  sameDayWithTimes,
+} from '@/components/events/weekly-repeat';
 
 const HOUSE = 'house';
 
@@ -82,6 +90,17 @@ const AdminEventForm = ({
   const [enviando, setEnviando] = useState(false);
   // Al crear: entrada, swipe, recuento… se guardan en cuanto existe la fiesta.
   const [ajustes, setAjustes] = useState<Ajustes>(DEFAULT_LIVE_SETTINGS);
+  // Se repite cada semana (157). Al editar un día de una serie, se lee la serie.
+  const [semanal, setSemanal] = useState<WeeklyRepeatValue>(WEEKLY_OFF);
+  const [alcance, setAlcance] = useState<'one' | 'following'>('one');
+  const enSerie = Boolean(event?.seriesId);
+
+  useEffect(() => {
+    if (!event?.seriesId) return;
+    void api.getEventSeries(event.seriesId).then((serie) => {
+      if (serie?.active) setSemanal({ enabled: true, days: serie.days, until: serie.until ?? '' });
+    });
+  }, [event?.seriesId]);
 
   useEffect(() => {
     if (!editando) void adminService.listVenues().then(setVenues).catch(() => undefined);
@@ -132,6 +151,20 @@ const AdminEventForm = ({
     try {
       if (event) {
         await adminService.updateEvent(event.id, datos);
+        if (enSerie && alcance === 'following') {
+          // Los días siguientes toman los cambios, cada uno en su fecha.
+          const siguientes = await api.getSeriesOccurrencesAfter(event.seriesId as string, event.startDate);
+          for (const o of siguientes) {
+            const horas = sameDayWithTimes(o.startDate, startTime, endTime);
+            await adminService.updateEvent(o.id, { ...datos, start: horas.start.toISOString(), end: horas.end.toISOString() });
+          }
+        }
+        if (semanal.enabled && semanal.days.length) {
+          await api.setEventWeekly(event.id, semanal.days, semanal.until || null);
+        } else if (enSerie && !semanal.enabled) {
+          // Apagar la repetición: la serie acaba en este día.
+          await api.setEventWeekly(event.id, semanal.days.length ? semanal.days : [isoWeekday(date)], date);
+        }
       } else {
         // Se crea y se completa con lo que la creación no admite (sala,
         // dirección, cartel, entradas…).
@@ -143,7 +176,13 @@ const AdminEventForm = ({
           await eventSettingsService.save(id, deLaCasa ? { ...ajustes, entryMethod: 'location' } : ajustes).catch(() =>
             toast({ title: t('venue.liveSettings.afterCreateFailed'), variant: 'destructive' }),
           );
+          if (semanal.enabled && semanal.days.length) {
+            await api
+              .setEventWeekly(id, semanal.days, semanal.until || null)
+              .catch(() => toast({ title: t('series.failed'), variant: 'destructive' }));
+          }
         }
+        setSemanal(WEEKLY_OFF);
         setAjustes(DEFAULT_LIVE_SETTINGS);
         setName('');
         setCity('');
@@ -343,6 +382,9 @@ const AdminEventForm = ({
         />
       </div>
 
+      <WeeklyRepeat value={semanal} onChange={setSemanal} firstDate={date} idPrefix="ae-weekly" />
+      {enSerie && semanal.enabled && <SeriesEditScope value={alcance} onChange={setAlcance} />}
+
       {/* Entrar al evento, swipe, recuento, % de hombres y mujeres y Lista
           Fiestea: los mismos interruptores que el panel del negocio. Al editar
           se guardan al tocarlos; al crear, con la fiesta. */}
@@ -357,7 +399,7 @@ const AdminEventForm = ({
 
       <PartyButton
         className={bare ? 'w-full gap-2' : 'w-full gap-2 sm:w-auto'}
-        disabled={enviando || name.trim().length < 2 || !date || (deLaCasa && !lugar)}
+        disabled={enviando || name.trim().length < 2 || !date || (deLaCasa && !lugar) || (semanal.enabled && !semanal.days.length)}
         onClick={() => void guardar()}
       >
         {enviando ? (

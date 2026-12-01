@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { SeriesDeleteDialog } from '@/components/events/series-delete-dialog';
 import { GlassLoader } from '@/components/glass-loader';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -154,6 +155,8 @@ const AdminDashboardPage = () => {
   // Orden de la lista: por defecto, lo más cercano a hoy primero.
   const [ordenEventos, setOrdenEventos] = useState<'nearest' | 'newest' | 'oldest'>('nearest');
   const [editandoEvento, setEditandoEvento] = useState<Event | null>(null);
+  // Fiesta semanal a borrar: se elige ese día, los siguientes o todos (157).
+  const [borrandoSerie, setBorrandoSerie] = useState<{ id: string; name: string } | null>(null);
   const [cartelEvento, setCartelEvento] = useState<Event | null>(null);
   const [entradasEvento, setEntradasEvento] = useState<Event | null>(null);
   // Fiestas marcadas para «Activar funciones» en bloque (migración 121).
@@ -271,6 +274,19 @@ const AdminDashboardPage = () => {
       .filter((e) => terminada(e) === pasados)
       .filter((e) => !q || `${e.name} ${e.placeName ?? ''} ${e.venueName ?? ''}`.toLocaleLowerCase().includes(q));
     const inicio = (e: Event) => new Date(e.startDate).getTime();
+    // Una fiesta semanal sale una vez entre las próximas: la más cercana.
+    // Buscando, salen todos los días (para borrar uno concreto).
+    if (!pasados && !q) {
+      const primera = new Map<string, Event>();
+      for (const e of lista) {
+        const otra = e.seriesId ? primera.get(e.seriesId) : undefined;
+        if (e.seriesId && (!otra || inicio(e) < inicio(otra))) primera.set(e.seriesId, e);
+      }
+      for (let i = lista.length - 1; i >= 0; i--) {
+        const sid = lista[i].seriesId;
+        if (sid && primera.get(sid) !== lista[i]) lista.splice(i, 1);
+      }
+    }
     if (ordenEventos === 'newest') return lista.sort((a, b) => inicio(b) - inicio(a));
     if (ordenEventos === 'oldest') return lista.sort((a, b) => inicio(a) - inicio(b));
     // Más cercanos: en «Eventos», de la más próxima a la más lejana; en
@@ -1255,7 +1271,14 @@ const AdminDashboardPage = () => {
                                   )}
                                 </span>
                                 <div className="min-w-0">
-                                  <p className="truncate font-bold">{event.name}</p>
+                                  <p className="truncate font-bold">
+                                    {event.name}
+                                    {event.seriesId && (
+                                      <span className="ml-1.5 rounded-full bg-ink/10 px-2 py-0.5 align-middle text-caption font-bold text-ink/70">
+                                        {t('series.badge')}
+                                      </span>
+                                    )}
+                                  </p>
                                   <p className="truncate text-caption text-party-gray">
                                     {event.placeName ?? event.venueName ?? '—'}
                                     <span className="sm:hidden"> · {new Date(event.startDate).toLocaleDateString()}</span>
@@ -1312,14 +1335,16 @@ const AdminDashboardPage = () => {
                                 type="button"
                                 disabled={busyId === event.id}
                                 onClick={() =>
-                                  void run(
-                                    event.id,
-                                    async () => {
-                                      await api.deleteEvent(event.id);
-                                      setEvents((prev) => prev.filter((e) => e.id !== event.id));
-                                    },
-                                    'venue.events.deleted',
-                                  )
+                                  event.seriesId
+                                    ? setBorrandoSerie({ id: event.id, name: event.name })
+                                    : void run(
+                                        event.id,
+                                        async () => {
+                                          await api.deleteEvent(event.id);
+                                          setEvents((prev) => prev.filter((e) => e.id !== event.id));
+                                        },
+                                        'venue.events.deleted',
+                                      )
                                 }
                                 className="press h-8 rounded-lg border border-destructive/40 px-2.5 text-caption font-bold text-destructive disabled:opacity-50"
                               >
@@ -1517,6 +1542,20 @@ const AdminDashboardPage = () => {
             <DialogTitle>{t('admin.newEvent.editTitle')}</DialogTitle>
             <DialogDescription>{editandoEvento?.name}</DialogDescription>
           </DialogHeader>
+          <SeriesDeleteDialog
+            event={borrandoSerie}
+            onClose={() => setBorrandoSerie(null)}
+            onConfirm={(id, scope) =>
+              run(
+                id,
+                async () => {
+                  await api.deleteEventOccurrences(id, scope);
+                  setEvents(await api.getAllEventsForAdmin());
+                },
+                'venue.events.deleted',
+              )
+            }
+          />
           {editandoEvento && (
             <AdminEventForm
               key={editandoEvento.id}

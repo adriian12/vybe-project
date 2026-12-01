@@ -40,8 +40,8 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   OpenFreeMap, carga perezosa), `/tickets` (pase de la fiesta, vales con QR y
   pasadas), `/u/:id` (perfil de una conexión). `/matches` y `/likes` son la
   misma pantalla con dos pestañas.
-- El formulario de evento ya escribe `recurrence` (`weekly`/`biweekly`) y el
-  aforo; la base de datos crea las siguientes ediciones.
+- La repetición de fiestas es la serie semanal de `negocio.md` («Fiestas
+  que se repiten cada semana»); `recurrence` ya no se usa.
 
 ## Loader de la copa
 

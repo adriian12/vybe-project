@@ -998,12 +998,6 @@
             "genre": "Music genre",
             "posterDrop": "Upload the event poster",
             "selectFile": "Select file",
-            "recurrent": "Recurring event",
-            "recurrence": {
-                "weekly": "Every week",
-                "biweekly": "Every two weeks"
-            },
-            "recurrentHelp": "We'll create the next edition automatically with the same details.",
             "publish": "Publish event",
             "editEvent": "Edit event",
             "saveChanges": "Save changes",
@@ -4532,5 +4526,47 @@
         "login": "I already have an account",
         "keepBrowsing": "Keep browsing",
         "banner": "You're browsing Fiestea without an account"
+    },
+    "series": {
+        "toggle": "Repeats every week",
+        "days": "Which days",
+        "until": "Until (optional)",
+        "noDays": "Pick at least one day of the week",
+        "help": "We will create the next 4 weeks with the same details and add the following one every night. If it closes after midnight, just set the closing time: it counts as the next day.",
+        "failed": "The party was created, but it could not be set to repeat weekly",
+        "every": "Every {{days}}",
+        "and": "and",
+        "badge": "Weekly",
+        "dayShort": {
+            "1": "M",
+            "2": "T",
+            "3": "W",
+            "4": "T",
+            "5": "F",
+            "6": "S",
+            "7": "S"
+        },
+        "dayLong": {
+            "1": "Monday",
+            "2": "Tuesday",
+            "3": "Wednesday",
+            "4": "Thursday",
+            "5": "Friday",
+            "6": "Saturday",
+            "7": "Sunday"
+        },
+        "deleteTitle": "What do you want to delete from “{{name}}”?",
+        "deleteBody": "This party repeats every week. Days that have already passed are kept.",
+        "scope": {
+            "one": "Only this day",
+            "following": "This and following",
+            "all": "All days"
+        },
+        "scopeHelp": {
+            "one": "The other days stay as they are.",
+            "following": "The repetition ends before this day.",
+            "all": "All remaining days are deleted and it stops repeating."
+        },
+        "editScopeTitle": "Which days should the changes apply to?"
     }
 }

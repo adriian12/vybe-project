@@ -1145,6 +1145,7 @@ export type Database = {
           queue_updated_at: string | null
           recurrence: string
           recurrence_parent_id: string | null
+          series_id: string | null
           region: string | null
           requires_location: boolean
           show_gender_split: boolean
@@ -1201,6 +1202,7 @@ export type Database = {
           queue_updated_at?: string | null
           recurrence?: string
           recurrence_parent_id?: string | null
+          series_id?: string | null
           region?: string | null
           requires_location?: boolean
           show_gender_split?: boolean
@@ -1257,6 +1259,7 @@ export type Database = {
           queue_updated_at?: string | null
           recurrence?: string
           recurrence_parent_id?: string | null
+          series_id?: string | null
           region?: string | null
           requires_location?: boolean
           show_gender_split?: boolean
