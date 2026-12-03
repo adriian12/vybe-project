@@ -4532,7 +4532,7 @@
         "days": "Quins dies",
         "until": "Fins (opcional)",
         "noDays": "Marca almenys un dia de la setmana",
-        "help": "Crearem les properes 4 setmanes amb les mateixes dades i cada nit afegirem la següent. Si tanca passada la mitjanit, posa l'hora de tancament: s'entén que és el dia següent.",
+        "help": "Si poses data final, creem ja tots els dies fins a aquesta data i després la pots renovar. Sense data final, creem les properes 4 setmanes i cada nit afegim la següent. Si tanca passada la mitjanit, posa l'hora de tancament: s'entén que és l'endemà.",
         "failed": "La festa s'ha creat, però no s'ha pogut repetir cada setmana",
         "every": "Cada {{days}}",
         "and": "i",
@@ -4567,6 +4567,18 @@
             "following": "La repetició acaba abans d'aquest dia.",
             "all": "S'esborren tots els que queden i deixa de repetir-se."
         },
-        "editScopeTitle": "A quins dies s'apliquen els canvis?"
+        "editScopeTitle": "A quins dies s'apliquen els canvis?",
+        "renew": {
+            "title": "Renovar la repetició",
+            "until": "Es repeteix fins al {{date}}.",
+            "oneWeek": "+1 setmana",
+            "weeksLabel": "Setmanes a afegir",
+            "weeks_one": "Renovar {{count}} setmana",
+            "weeks_other": "Renovar {{count}} setmanes",
+            "help": "Es creen al moment els dies d'aquestes setmanes, amb les mateixes dades.",
+            "done": "Renovada fins al {{date}}",
+            "failed": "No s'ha pogut renovar",
+            "tooFar": "Com a molt, un any des d'avui"
+        }
     }
 }

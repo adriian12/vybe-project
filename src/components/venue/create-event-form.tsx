@@ -27,6 +27,7 @@ import {
   WeeklyRepeat,
   WeeklyRepeatValue,
   isoWeekday,
+  SeriesRenew,
   sameDayWithTimes,
 } from '@/components/events/weekly-repeat';
 import PosterPicker from '@/components/poster-picker';
@@ -514,6 +515,14 @@ const CreateEventForm: React.FC<CreateEventFormProps> = ({ onCreated, onClose, e
 
         <WeeklyRepeat value={semanal} onChange={setSemanal} firstDate={watch('date')} idPrefix="ev-weekly" />
         {enSerie && semanal.enabled && <SeriesEditScope value={alcance} onChange={setAlcance} />}
+        {enSerie && event && semanal.enabled && semanal.until && (
+          <SeriesRenew
+            eventId={event.id}
+            until={semanal.until}
+            idPrefix="ev-renew"
+            onRenewed={(until) => setSemanal((v) => ({ ...v, until }))}
+          />
+        )}
 
         <div>
           <label htmlFor="ev-booking" className={etiqueta}>

@@ -4532,7 +4532,7 @@
         "days": "Qué días",
         "until": "Hasta (opcional)",
         "noDays": "Marca al menos un día de la semana",
-        "help": "Crearemos las próximas 4 semanas con los mismos datos y cada noche añadiremos la siguiente. Si cierra pasada la medianoche, pon la hora de cierre: se entiende que es el día siguiente.",
+        "help": "Si pones fecha final, creamos ya todos los días hasta esa fecha y luego puedes renovarla. Sin fecha final, creamos las próximas 4 semanas y cada noche añadimos la siguiente. Si cierra pasada la medianoche, pon la hora de cierre: se entiende que es el día siguiente.",
         "failed": "La fiesta se ha creado, pero no se ha podido repetir cada semana",
         "every": "Cada {{days}}",
         "and": "y",
@@ -4567,6 +4567,18 @@
             "following": "La repetición acaba antes de este día.",
             "all": "Se borran todos los que quedan y deja de repetirse."
         },
-        "editScopeTitle": "¿A qué días aplicar los cambios?"
+        "editScopeTitle": "¿A qué días aplicar los cambios?",
+        "renew": {
+            "title": "Renovar la repetición",
+            "until": "Se repite hasta el {{date}}.",
+            "oneWeek": "+1 semana",
+            "weeksLabel": "Semanas que añadir",
+            "weeks_one": "Renovar {{count}} semana",
+            "weeks_other": "Renovar {{count}} semanas",
+            "help": "Se crean al momento los días de esas semanas, con los mismos datos.",
+            "done": "Renovada hasta el {{date}}",
+            "failed": "No se ha podido renovar",
+            "tooFar": "Como mucho, un año desde hoy"
+        }
     }
 }

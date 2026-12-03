@@ -4532,7 +4532,7 @@
         "days": "Welche Tage",
         "until": "Bis (optional)",
         "noDays": "Wähle mindestens einen Wochentag",
-        "help": "Wir legen die nächsten 4 Wochen mit denselben Daten an und fügen jede Nacht die folgende hinzu. Endet sie nach Mitternacht, gib einfach die Schlusszeit an: Sie zählt zum nächsten Tag.",
+        "help": "Mit Enddatum legen wir sofort alle Tage bis zu diesem Datum an, und du kannst es später verlängern. Ohne Enddatum legen wir die nächsten 4 Wochen an und fügen jede Nacht die folgende hinzu. Schließt es nach Mitternacht, gib die Schließzeit an: Sie gilt als nächster Tag.",
         "failed": "Die Party wurde erstellt, konnte aber nicht wöchentlich wiederholt werden",
         "every": "Jeden {{days}}",
         "and": "und",
@@ -4567,6 +4567,18 @@
             "following": "Die Wiederholung endet vor diesem Tag.",
             "all": "Alle verbleibenden Tage werden gelöscht und sie wiederholt sich nicht mehr."
         },
-        "editScopeTitle": "Für welche Tage gelten die Änderungen?"
+        "editScopeTitle": "Für welche Tage gelten die Änderungen?",
+        "renew": {
+            "title": "Wiederholung verlängern",
+            "until": "Wiederholt sich bis {{date}}.",
+            "oneWeek": "+1 Woche",
+            "weeksLabel": "Wochen hinzufügen",
+            "weeks_one": "{{count}} Woche verlängern",
+            "weeks_other": "{{count}} Wochen verlängern",
+            "help": "Die Tage dieser Wochen werden sofort mit denselben Angaben angelegt.",
+            "done": "Verlängert bis {{date}}",
+            "failed": "Verlängern fehlgeschlagen",
+            "tooFar": "Höchstens ein Jahr ab heute"
+        }
     }
 }

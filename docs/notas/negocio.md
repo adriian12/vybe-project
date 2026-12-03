@@ -345,3 +345,12 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   semana · +N»; en el negocio la etiqueta despliega los días; en
   administración salen todos al buscar.
 - No se copian los tramos de precio de las entradas (`save_ticket_price_tiers`).
+- **Con fecha final (158):** `fill_event_series` crea ya todos los días hasta
+  `until` (tope: un año desde hoy); sin final sigue con 4 semanas y el cron.
+  `renew_event_series(evento, semanas)` (1-52) mueve `until` esas semanas
+  (desde la final, o desde hoy si ya pasó) y crea los días; sin final da
+  `NO_END`. En el formulario de editar (negocio y administración) sale
+  «Renovar la repetición»: «+1 semana» o «Renovar N semanas».
+- Tardeos de la casa (03-12-2026): Kaelum Club, Molly Malone y La Gintonería
+  de Beewi, viernes y sábado hasta el 30-04-2027, gratis, carteles en
+  `event-posters/<local de la casa>/tardeo-*.jpg` (originales en `promo/`).

@@ -25,6 +25,7 @@ import {
   WeeklyRepeat,
   WeeklyRepeatValue,
   isoWeekday,
+  SeriesRenew,
   sameDayWithTimes,
 } from '@/components/events/weekly-repeat';
 
@@ -384,6 +385,14 @@ const AdminEventForm = ({
 
       <WeeklyRepeat value={semanal} onChange={setSemanal} firstDate={date} idPrefix="ae-weekly" />
       {enSerie && semanal.enabled && <SeriesEditScope value={alcance} onChange={setAlcance} />}
+      {enSerie && event && semanal.enabled && semanal.until && (
+        <SeriesRenew
+          eventId={event.id}
+          until={semanal.until}
+          idPrefix="ae-renew"
+          onRenewed={(until) => setSemanal((v) => ({ ...v, until }))}
+        />
+      )}
 
       {/* Entrar al evento, swipe, recuento, % de hombres y mujeres y Lista
           Fiestea: los mismos interruptores que el panel del negocio. Al editar

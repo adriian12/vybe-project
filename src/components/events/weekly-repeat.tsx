@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { api } from '@/services/api';
+import { useToast } from '@/components/ui/use-toast';
 
 /** Lo que elige quien crea la fiesta: días (1 = lunes … 7 = domingo) y final. */
 export interface WeeklyRepeatValue {
@@ -159,4 +163,84 @@ export function sameDayWithTimes(iso: string, start: string, end: string): { sta
   const fin = new Date(`${dia}T${end}`);
   if (fin <= inicio) fin.setDate(fin.getDate() + 1);
   return { start: inicio, end: fin };
+}
+
+/**
+ * Renovar una serie con fecha final (158): «+1 semana» o las semanas que se
+ * pongan. Se crean al momento esos días y la final avanza.
+ */
+export function SeriesRenew({
+  eventId,
+  until,
+  onRenewed,
+  idPrefix = 'sr',
+}: {
+  eventId: string;
+  until: string;
+  onRenewed: (until: string) => void;
+  idPrefix?: string;
+}) {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  const [semanas, setSemanas] = useState(4);
+  const [enviando, setEnviando] = useState(false);
+  const fecha = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(i18n.language, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  const renovar = async (n: number) => {
+    if (!Number.isInteger(n) || n < 1 || n > 52) return;
+    setEnviando(true);
+    try {
+      const nueva = await api.renewEventSeries(eventId, n);
+      onRenewed(nueva);
+      toast({ title: t('series.renew.done', { date: fecha(nueva) }) });
+    } catch (e) {
+      const tope = e instanceof Error && e.message.includes('TOO_FAR');
+      toast({ title: t(tope ? 'series.renew.tooFar' : 'series.renew.failed'), variant: 'destructive' });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2.5 rounded-xl bg-[#F5F5F7] p-3.5">
+      <p className="font-display text-title-card text-ink">{t('series.renew.title')}</p>
+      <p className="text-caption text-ink/70">{t('series.renew.until', { date: fecha(until) })}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={enviando}
+          onClick={() => void renovar(1)}
+          className="press h-9 rounded-md bg-ink px-3 text-caption font-bold text-party-primary disabled:opacity-50"
+        >
+          {t('series.renew.oneWeek')}
+        </button>
+        <div className="flex items-center gap-1.5">
+          <label htmlFor={`${idPrefix}-weeks`} className="sr-only">
+            {t('series.renew.weeksLabel')}
+          </label>
+          <input
+            id={`${idPrefix}-weeks`}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={52}
+            value={semanas}
+            onChange={(e) => setSemanas(Number(e.target.value))}
+            className="h-9 w-16 rounded-md border border-ink/10 bg-white px-2 text-center text-caption text-ink"
+          />
+          <button
+            type="button"
+            disabled={enviando || !Number.isInteger(semanas) || semanas < 1 || semanas > 52}
+            onClick={() => void renovar(semanas)}
+            className="press flex h-9 items-center gap-1.5 rounded-md bg-ink/10 px-3 text-caption font-bold text-ink disabled:opacity-50"
+          >
+            {enviando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {t('series.renew.weeks', { count: semanas })}
+          </button>
+        </div>
+      </div>
+      <p className="text-caption text-ink/60">{t('series.renew.help')}</p>
+    </div>
+  );
 }

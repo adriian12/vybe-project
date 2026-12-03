@@ -1458,6 +1458,13 @@ export const api = {
     return String(data ?? '');
   },
 
+  /** Alarga una serie con fecha final `weeks` semanas y crea esos días. Devuelve la nueva final. */
+  renewEventSeries: async (eventId: string, weeks: number): Promise<string> => {
+    const { data, error } = await supabase.rpc('renew_event_series' as never, { p_event_id: eventId, p_weeks: weeks } as never);
+    if (error) throw new ApiError('SERIES_FAILED', error.message);
+    return String(data ?? '');
+  },
+
   /** Los días de una serie que empiezan después de `after` (para «este y los siguientes»). */
   getSeriesOccurrencesAfter: async (seriesId: string, after: string): Promise<{ id: string; startDate: string }[]> => {
     const { data, error } = await supabase

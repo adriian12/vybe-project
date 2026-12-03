@@ -4532,7 +4532,7 @@
         "days": "Which days",
         "until": "Until (optional)",
         "noDays": "Pick at least one day of the week",
-        "help": "We will create the next 4 weeks with the same details and add the following one every night. If it closes after midnight, just set the closing time: it counts as the next day.",
+        "help": "If you set an end date, we create every day up to that date now and you can renew it later. Without an end date, we create the next 4 weeks and add the following one every night. If it closes after midnight, enter the closing time: it is taken as the next day.",
         "failed": "The party was created, but it could not be set to repeat weekly",
         "every": "Every {{days}}",
         "and": "and",
@@ -4567,6 +4567,18 @@
             "following": "The repetition ends before this day.",
             "all": "All remaining days are deleted and it stops repeating."
         },
-        "editScopeTitle": "Which days should the changes apply to?"
+        "editScopeTitle": "Which days should the changes apply to?",
+        "renew": {
+            "title": "Renew the repeat",
+            "until": "Repeats until {{date}}.",
+            "oneWeek": "+1 week",
+            "weeksLabel": "Weeks to add",
+            "weeks_one": "Renew {{count}} week",
+            "weeks_other": "Renew {{count}} weeks",
+            "help": "The days of those weeks are created right away, with the same details.",
+            "done": "Renewed until {{date}}",
+            "failed": "Couldn't renew",
+            "tooFar": "At most one year from today"
+        }
     }
 }
