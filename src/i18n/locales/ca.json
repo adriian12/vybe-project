@@ -2287,7 +2287,7 @@
             "allCities": "Totes",
             "search": "Cerca festa, sala o artista",
             "scan": "Escanejar",
-            "scanning": "Escanejant Xceed, Resident Advisor, Ticketclub i Fever…",
+            "scanning": "Escanejant Xceed, Resident Advisor, Ticketclub, Fever i Social Club…",
             "scanned_one": "{{count}} festa escanejada",
             "scanned_other": "{{count}} festes escanejades",
             "scanError": "No s'ha pogut escanejar. Torna-ho a provar d'aquí a una estona.",
@@ -2298,7 +2298,7 @@
             "imported_one": "{{count}} festa afegida a {{app}}",
             "imported_other": "{{count}} festes afegides a {{app}}",
             "more": "Veure més ({{count}})",
-            "note": "Festes de Barcelona, Madrid i Alacant a Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) i Fever. «Repetida»: ja hi ha una festa amb aquest nom aquella nit. Fourvenues no s'escaneja: bloqueja els robots.",
+            "note": "Festes de Barcelona, Madrid i Alacant a Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) i Fever. «Repetida»: ja hi ha una festa amb aquest nom aquella nit. A Palma, les de Social Club Mallorca i Zar Society s'afegeixen soles a l'app. Fourvenues no s'escaneja: bloqueja els robots.",
             "importing": "Afegint {{done}}/{{total}}"
         },
         "tickets": {

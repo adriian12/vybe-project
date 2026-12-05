@@ -128,6 +128,30 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   con sala y coordenadas); la parrilla de Alicante enseña planes de Murcia o
   Valencia y se descartan por `citySlug`. Noviembre de 2026: 20 en Madrid, 6 en
   Barcelona, 0 en Alicante.
+- **Escáner de Palma: Social Club Mallorca y Zar Society** (migración 159,
+  05-12-2026). Sus fiestas pasan **solas** a la app (local de la casa,
+  `external_id` `social:<id>` / `fourvenues:<id>`) con `scan_auto_import`
+  (sólo `service_role`): una por noche, con Entrar y Flechazo si hay
+  ubicación, y un único aviso `EVENTS_BULK` al final. No duplica: la misma
+  web, o ese día con el mismo nombre o la misma primera palabra en la misma
+  sala (`scan_name_key`: «Les Castizos - Intro» = «Les Castizos x Social
+  Club» de Funout).
+  - **Social Club** vende en su taquilla (tickets.socialclubmallorca.com,
+    motor h.ospitality.co.uk): `scan-sync` lee su API JSON:API, pública con
+    `filter[client]` del club (fuente `social`, ciudad `palma` sólo con esa
+    fuente). Entrada: `tickets.socialclubmallorca.com/<id>/select-tickets`.
+    Cron `fiestea-escaner-palma` (10:00 de Madrid) → `trigger_scan_sync`.
+  - **Zar** vende por Fourvenues; su web incrusta el widget, cuya API
+    (`cli-api-service.fourvenues.com`) pide un token de invitado: desde el
+    servidor no se lee. Lo hace el PC: `tools/escaner-zar.mjs` abre
+    zarsociety.es en Playwright sin ventana como un visitante, guarda en
+    `scanned_events` (fuente `fourvenues`) e importa por la Management API.
+    Tarea de Windows «Fiestea - escáner Zar» (10:30, o al encender el PC);
+    registro en `tools/escaner-zar.log`. Enlace
+    `site.fourvenues.com/es/zar-mallorca/events/<slug>-<code>`; fila
+    `zar society → zar-mallorca` en `fourvenues_microsites`.
+  - Para otra discoteca de Palma con taquilla propia: un lector más en
+    `scan-sync`, su fuente en `CIUDADES.palma.fuentes` y en `AUTOMATICAS`.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident

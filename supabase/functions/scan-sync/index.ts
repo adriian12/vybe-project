@@ -21,6 +21,11 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *   · **Fever** (feverup.com): su categoría de vida nocturna, sólo fiestas de
  *     una o dos noches (sin rutas de bares ni pases) y sin las de Ticketclub.
  *
+ *   · **Social Club Mallorca** (Palma, migración 159): su taquilla propia.
+ *     Sus fiestas, y las de Zar Society que manda el PC, pasan solas a la app
+ *     (`scan_auto_import`); el cron `fiestea-escaner-palma` escanea Palma cada
+ *     mañana.
+ *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
  *
@@ -31,14 +36,22 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[] }> = {
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social';
+
+const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
   madrid: { nombre: 'Madrid', ra: 41, bbox: '-3.90,40.25,-3.50,40.60', alias: ['madrid'] },
   alicante: { nombre: 'Alicante', ra: 613, bbox: '-0.75,38.20,-0.30,38.60', alias: ['alicante', 'alacant'] },
+  // Palma (migración 159): sólo las discotecas que venden en su propia web.
+  // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
+  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social'] },
 };
 
+/** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
+const AUTOMATICAS = ['social', 'fourvenues'];
+
 interface Fila {
-  source: 'xceed' | 'ra' | 'ticketclub' | 'fever';
+  source: Fuente;
   source_id: string;
   city: string;
   title: string;
@@ -55,6 +68,7 @@ interface Fila {
   price: number | null;
   min_age: number | null;
   synced_at: string;
+  description?: string | null;
 }
 
 const ahora = () => new Date().toISOString();
@@ -437,6 +451,71 @@ const fever = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------ Social Club Mallorca
+/**
+ * Social Club Mallorca (Paseo Marítimo, Palma) vende en su propia taquilla,
+ * tickets.socialclubmallorca.com, hecha con h.ospitality.co.uk. Su API JSON:API
+ * de eventos es pública con el id de cliente del club (el mismo que pide la
+ * página). La entrada de cada noche está en `/<id>/select-tickets`.
+ */
+const SOCIAL_API = 'https://h.ospitality.co.uk/hospitality/resources/events';
+const SOCIAL_CLIENTE = '10d9dc25-5838-44fe-8ae5-e80856badd42';
+const SOCIAL_SALA = {
+  place_name: 'Social Club Mallorca',
+  address: 'Avinguda de Gabriel Roca, 30, 07014 Palma, Illes Balears',
+  latitude: 39.5634621,
+  longitude: 2.6270754,
+};
+const GENERO_SOCIAL: Record<string, string> = { HOUSE: 'House', COMMERCIAL: 'Hits', TECHNO: 'Techno', LATIN: 'Latin', REGGAETON: 'Reggaeton' };
+
+type EventoSocial = {
+  id: string;
+  attributes: {
+    name?: string; status?: string; date?: string; startTime?: string; endTime?: string;
+    description?: Record<string, string>; musicType?: string; iconUrl?: string;
+    carousel?: { imageUrl?: string }[];
+  };
+};
+
+const social = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'palma') return [];
+  const filas: Fila[] = [];
+  for (let pagina = 0; pagina < 6; pagina++) {
+    const url = `${SOCIAL_API}?filter[type]=CLUB_NIGHT,SHOW&page[number]=${pagina}&page[size]=50&filter[client]=${SOCIAL_CLIENTE}`;
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/vnd.api+json' } });
+    if (!r.ok) throw new Error(`SOCIAL_${r.status}`);
+    const lista = ((await r.json()) as { data?: EventoSocial[] }).data ?? [];
+    for (const e of lista) {
+      const a = e.attributes;
+      const nombre = texto(a.name);
+      if (!nombre || !a.date || !a.startTime || (a.status && a.status !== 'ON_SALE')) continue;
+      const inicio = deMadrid(`${a.date}T${a.startTime}:00`);
+      let fin = a.endTime ? deMadrid(`${a.date}T${a.endTime}:00`) : null;
+      if (!inicio) continue;
+      if (fin && fin <= inicio) fin = new Date(new Date(fin).getTime() + 86400000).toISOString();
+      filas.push({
+        source: 'social',
+        source_id: e.id,
+        city: CIUDADES[ciudad].nombre,
+        title: nombre,
+        start_at: inicio,
+        end_at: fin,
+        ...SOCIAL_SALA,
+        image_url: texto(a.carousel?.[0]?.imageUrl) ?? texto(a.iconUrl),
+        ticket_url: `https://tickets.socialclubmallorca.com/${e.id}/select-tickets`,
+        genres: a.musicType && GENERO_SOCIAL[a.musicType] ? [GENERO_SOCIAL[a.musicType]] : [],
+        lineup: [],
+        price: null,
+        min_age: null,
+        synced_at: ahora(),
+        description: (texto(a.description?.es) ?? texto(a.description?.en))?.slice(0, 4000) ?? null,
+      });
+    }
+    if (lista.length < 50) break;
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -586,7 +665,10 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    for (const [fuente, leer] of [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever]] as const) {
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social]] as const;
+    const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
+    for (const [fuente, leer] of lectores) {
+      if (!fuentes.includes(fuente)) continue;
       try {
         const lista = await leer(ciudad);
         filas.push(...lista);
@@ -675,6 +757,13 @@ serve(async (req: Request): Promise<Response> => {
           .is('latitude', null);
         if (error) console.error('scan-sync ubicaciones:', error.message);
       }
+    }
+
+    // Las de las discotecas que se siguen enteras pasan solas a la app.
+    if (unicas.some((f) => AUTOMATICAS.includes(f.source))) {
+      const { data: n, error } = await supabase.rpc('scan_auto_import', { p_sources: AUTOMATICAS });
+      if (error) console.error('scan-sync importar:', error.message);
+      else resumen[ciudad].importadas = n ?? 0;
     }
   }
 
