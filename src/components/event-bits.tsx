@@ -53,7 +53,7 @@ export const DateBadge: React.FC<{ iso: string; size?: 'sm' | 'md'; className?: 
     >
       <span
         className={cn(
-          'font-display font-black leading-none tabular',
+          'whitespace-nowrap font-display font-black leading-none tabular',
           size === 'sm' ? 'text-base' : 'text-headline-md',
         )}
       >
@@ -78,7 +78,7 @@ export const LivePill: React.FC<{ className?: string; label?: string }> = ({ cla
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full bg-party-primary px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-ink shadow-md',
+        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-party-primary px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-ink shadow-md',
         className,
       )}
     >
@@ -95,7 +95,7 @@ export const TimePill: React.FC<{ children: React.ReactNode; className?: string 
 }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1.5 rounded-full bg-[#0E0E11]/90 px-2.5 py-1 text-caption text-white backdrop-blur-sm',
+      'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0E0E11]/90 px-2.5 py-1 text-caption text-white backdrop-blur-sm',
       className,
     )}
   >

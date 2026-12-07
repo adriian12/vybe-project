@@ -276,7 +276,7 @@ const EventCard: React.FC<EventCardProps> = ({
           {live ? (
             <LivePill />
           ) : featured ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-party-primary px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-ink shadow-md">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-party-primary px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-ink shadow-md">
               <Clock size={11} />
               {formatHour(event.startDate)}
             </span>
@@ -286,7 +286,7 @@ const EventCard: React.FC<EventCardProps> = ({
 
           {/* En la cuadrícula no cabe junto a la hora: va debajo del local. */}
           {distance !== null && !grid && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#0E0E11]/80 px-2 py-1 text-[11px] font-semibold text-white">
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[#0E0E11]/80 px-2 py-1 text-[11px] font-semibold text-white">
               <MapPin size={11} />
               {formatDistance(distance)}
             </span>

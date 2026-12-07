@@ -26,6 +26,13 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         // Plugin propio: de dónde viene la instalación (migración 149).
         registerPlugin(FiesteaInstallPlugin.class);
         super.onCreate(savedInstanceState);
+        // Tamaño de letra del sistema: Xiaomi, Realme y otros vienen con la
+        // letra grande y el WebView la aplica a todo el texto (etiquetas que
+        // se parten, «EN DIRECTO» en dos líneas). Se respeta, pero con tope.
+        android.webkit.WebSettings ajustes = getBridge().getWebView().getSettings();
+        if (ajustes.getTextZoom() > 112) {
+            ajustes.setTextZoom(112);
+        }
     }
 
     @Override
