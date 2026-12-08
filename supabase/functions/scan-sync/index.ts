@@ -25,6 +25,9 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *     Sus fiestas, y las de Zar Society que manda el PC, pasan solas a la app
  *     (`scan_auto_import`); el cron `fiestea-escaner-palma` escanea Palma cada
  *     mañana.
+ *   · **Es Molí d'es Comte** (Palma, migración 160): su página de entradas
+ *     (WordPress), con un bloque por fiesta y la compra en Fourvenues o
+ *     Entradium. También pasan solas a la app.
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -36,7 +39,7 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social';
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli';
 
 const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
@@ -44,11 +47,11 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
   alicante: { nombre: 'Alicante', ra: 613, bbox: '-0.75,38.20,-0.30,38.60', alias: ['alicante', 'alacant'] },
   // Palma (migración 159): sólo las discotecas que venden en su propia web.
   // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
-  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social'] },
+  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli'] },
 };
 
 /** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
-const AUTOMATICAS = ['social', 'fourvenues'];
+const AUTOMATICAS = ['social', 'fourvenues', 'moli'];
 
 interface Fila {
   source: Fuente;
@@ -516,6 +519,150 @@ const social = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------- Es Molí d'es Comte
+/**
+ * Es Molí d'es Comte (finca de eventos de Palma) pone sus fiestas en una página
+ * de WordPress hecha a mano: cada una es un bloque con su título (`h2` de la
+ * sección o `h3` si la sección tiene varias), el cartel, un párrafo «📅 31 de
+ * diciembre · 🕚 Desde las 23:45 h» y el botón «Comprar entradas», que lleva a
+ * Fourvenues o Entradium. Además, un script de la página (`var EV=[…]`) trae el
+ * precio y la hora de cierre de algunas: se usan si el enlace coincide.
+ * La cena espectáculo de San Valentín y lo que no es fiesta se dejan fuera.
+ */
+const MOLI_URL = 'https://www.molidescomte.com/entradas/';
+const MOLI_SALA = {
+  place_name: "Es Molí d'es Comte",
+  address: 'Carrer del Molí del Comte, 44, 07010 Palma, Illes Balears',
+  latitude: 39.6181,
+  longitude: 2.6238,
+};
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const NO_ES_FIESTA = /\bcena\b|men[uú]\b|comuni[oó]n|bautizo|boda/i;
+
+/** Texto plano de un trozo de HTML. */
+const textoPlano = (html: string) =>
+  html
+    .replace(/<br\s*\/?>/gi, ' · ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&#8217;|&#039;|&rsquo;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#8211;/g, '–')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Quita emojis y marcas de edad: «🥂 EUFORIA · 20 Aniversario · +18» → «EUFORIA · 20 Aniversario». */
+const tituloMoli = (t: string) => {
+  const limpio = t
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(/\s*·\s*\+\d{2}\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Todo en mayúsculas («TARDE NUEVA 2027») → «Tarde Nueva 2027».
+  return limpio === limpio.toUpperCase()
+    ? limpio.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase())
+    : limpio;
+};
+
+/** Los días de «Sábado 13 y domingo 14 de febrero de 2027» o «31 de diciembre», como AAAA-MM-DD. */
+const diasMoli = (texto: string): string[] => {
+  const m = texto.match(/(\d{1,2})(?:\s+y\s+(?:[a-záéíóú]+\s+)?(\d{1,2}))?\s+de\s+([a-záéíóú]+)(?:\s+de\s+(\d{4}))?/i);
+  if (!m) return [];
+  const mes = MESES.indexOf(m[3].toLowerCase()) + 1;
+  if (!mes) return [];
+  const hoy = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+  const dias = [Number(m[1]), ...(m[2] ? [Number(m[2])] : [])];
+  let anio = m[4] ? Number(m[4]) : hoy.getFullYear();
+  // Sin año: la próxima vez que llega esa fecha (en diciembre, «1 de enero» es del año que viene).
+  if (!m[4] && new Date(anio, mes - 1, dias[dias.length - 1], 23, 59) < hoy) anio++;
+  return dias.map((d) => `${anio}-${String(mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+};
+
+const moli = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'palma') return [];
+  const r = await fetch(MOLI_URL, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES' } });
+  if (!r.ok) throw new Error(`MOLI_${r.status}`);
+  const html = await r.text();
+
+  // Precio y hora de cierre del script de la página, por enlace de compra.
+  const extra = new Map<string, { titulo: string | null; precio: number | null; hasta: string | null }>();
+  for (const e of html.matchAll(/\{id:'[^']*'[\s\S]*?url:'([^']+)'[^}]*?\}/g)) {
+    const bloque = e[0];
+    extra.set(e[1], {
+      titulo: bloque.match(/titulo:'([^']+)'/)?.[1] ?? null,
+      precio: precio(textoPlano(bloque.match(/precio:'([^']*)'/)?.[1] ?? '')),
+      hasta: bloque.match(/hasta:'([^']+)'/)?.[1] ?? null,
+    });
+  }
+
+  const inicioContenido = html.indexOf('entry-content');
+  const finContenido = html.indexOf('</article>', inicioContenido);
+  const contenido = html.slice(inicioContenido, finContenido > 0 ? finContenido : undefined);
+
+  const filas: Fila[] = [];
+  let seccion = '';
+  let actual: { titulo: string | null; imagen: string | null; parrafos: string[] } = { titulo: null, imagen: null, parrafos: [] };
+  const piezas =
+    /<h2[^>]*>([\s\S]*?)<\/h2>|<h3[^>]*>([\s\S]*?)<\/h3>|<img[^>]*?\ssrc="([^"]+)"|<p(?:\s[^>]*)?>([\s\S]*?)<\/p>|<a[^>]*class="[^"]*wp-block-button__link[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  for (const p of contenido.matchAll(piezas)) {
+    if (p[1] !== undefined) {
+      seccion = textoPlano(p[1]);
+      actual = { titulo: null, imagen: null, parrafos: [] };
+    } else if (p[2] !== undefined) {
+      const t = textoPlano(p[2]);
+      if (!NO_ES_FIESTA.test(t)) actual = { titulo: t, imagen: null, parrafos: [] };
+    } else if (p[3] !== undefined) {
+      actual.imagen ??= p[3].replace(/&amp;|&#0?38;/g, '&');
+    } else if (p[4] !== undefined) {
+      const t = textoPlano(p[4]);
+      if (t) actual.parrafos.push(t);
+    } else if (p[5] !== undefined && /comprar/i.test(textoPlano(p[6] ?? ''))) {
+      const enlace = p[5].replace(/&amp;|&#0?38;/g, '&');
+      const bloque = actual;
+      actual = { titulo: null, imagen: null, parrafos: [] };
+      const masDatos = extra.get(enlace);
+      // El título: el del script («Nochevieja Euforia · 20 aniversario»); si no está, el de
+      // la fiesta (h3) o, si la sección es de una sola, la parte antes de « · ».
+      const titulo = tituloMoli(masDatos?.titulo ?? bloque.titulo ?? seccion.split(' · ')[0]);
+      if (!titulo || NO_ES_FIESTA.test(`${seccion} ${bloque.titulo ?? ''}`)) continue;
+      const lineaFecha = bloque.parrafos.find((x) => x.includes('📅')) ?? seccion;
+      const dias = diasMoli(lineaFecha);
+      if (!dias.length) continue;
+      const horas = [...lineaFecha.matchAll(/(\d{1,2}):(\d{2})/g)].map((h) => `${h[1].padStart(2, '0')}:${h[2]}`);
+      const todo =`${seccion} ${bloque.titulo ?? ''} ${bloque.parrafos.join(' ')}`;
+      const edad = todo.match(/\+(\d{2})\b|mayores de (\d{2})|a partir de (\d{2}) años/i);
+      const descripcion = bloque.parrafos.filter((x) => x !== lineaFecha).join('\n\n');
+      const idBase = enlace.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop() ?? enlace;
+      for (const dia of dias) {
+        const inicio = deMadrid(`${dia}T${horas[0] ?? '22:00'}:00`);
+        if (!inicio) continue;
+        let fin = horas[1] ? deMadrid(`${dia}T${horas[1]}:00`) : null;
+        if (fin && fin <= inicio) fin = new Date(new Date(fin).getTime() + 86400000).toISOString();
+        // La hora de cierre del script sólo vale si es de esa misma noche.
+        if (!fin && masDatos?.hasta && dias.length === 1) fin = deMadrid(masDatos.hasta);
+        filas.push({
+          source: 'moli',
+          source_id: `${idBase}-${dia}`,
+          city: CIUDADES[ciudad].nombre,
+          title: titulo,
+          start_at: inicio,
+          end_at: fin && fin > inicio ? fin : null,
+          ...MOLI_SALA,
+          image_url: bloque.imagen,
+          ticket_url: enlace,
+          genres: [],
+          lineup: [],
+          price: masDatos?.precio ?? precio(todo.match(/(\d+(?:,\d+)?)\s*€/)?.[1]),
+          min_age: edad ? Number(edad[1] ?? edad[2] ?? edad[3]) : null,
+          synced_at: ahora(),
+          description: descripcion.slice(0, 4000) || null,
+        });
+      }
+    }
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -665,7 +812,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social]] as const;
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli]] as const;
     const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
     for (const [fuente, leer] of lectores) {
       if (!fuentes.includes(fuente)) continue;

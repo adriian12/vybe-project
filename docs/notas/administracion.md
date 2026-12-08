@@ -152,6 +152,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     `zar society → zar-mallorca` en `fourvenues_microsites`.
   - Para otra discoteca de Palma con taquilla propia: un lector más en
     `scan-sync`, su fuente en `CIUDADES.palma.fuentes` y en `AUTOMATICAS`.
+  - **Es Molí d'es Comte** (migración 160, 08-12-2026, fuente `moli`): lee
+    `molidescomte.com/entradas/`, una página de WordPress hecha a mano. Cada
+    fiesta es un bloque con un título (`h2`, o `h3` si la sección tiene
+    varias), el cartel, un párrafo «📅 31 de diciembre · 🕚 Desde las 23:45 h»
+    y el botón «Comprar entradas» (Fourvenues o Entradium). Del script
+    `var EV=[…]` salen el título bueno, el precio y la hora de cierre, si el
+    enlace coincide. La cena de San Valentín y lo que no es fiesta
+    (`NO_ES_FIESTA`) no entran. Sin año, toma la próxima vez que llega esa
+    fecha. `source_id` = final del enlace + día. Si cambian el diseño de la
+    página, el lector devuelve 0 sin error: revisar el resumen de
+    `scan-sync` («moli»: n).
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident
