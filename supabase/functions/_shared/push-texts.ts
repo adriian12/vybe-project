@@ -131,7 +131,7 @@ const TEXTS: Record<Locale, Texts> = {
     }),
     newEvents: (venue, count) => ({
       title: `${venue} ha añadido varias fiestas nuevas`,
-      body: `${count} fiestas nuevas. Toca para verlas en el mapa.`,
+      body: `${count} fiestas nuevas. Toca para verlas.`,
     }),
     newEvent: (venue, event, when) => ({
       title: `${venue} tiene nueva fiesta`,
@@ -226,7 +226,7 @@ const TEXTS: Record<Locale, Texts> = {
     }),
     newEvents: (venue, count) => ({
       title: `${venue} has added several new parties`,
-      body: `${count} new parties. Tap to see them on the map.`,
+      body: `${count} new parties. Tap to see them.`,
     }),
     newEvent: (venue, event, when) => ({
       title: `New party at ${venue}`,
@@ -323,7 +323,7 @@ const TEXTS: Record<Locale, Texts> = {
     }),
     newEvents: (venue, count) => ({
       title: `${venue} hat mehrere neue Partys hinzugefügt`,
-      body: `${count} neue Partys. Tippe, um sie auf der Karte zu sehen.`,
+      body: `${count} neue Partys. Tippe, um sie zu sehen.`,
     }),
     newEvent: (venue, event, when) => ({
       title: `Neue Party bei ${venue}`,
@@ -420,7 +420,7 @@ const TEXTS: Record<Locale, Texts> = {
     }),
     newEvents: (venue, count) => ({
       title: `${venue} ha afegit diverses festes noves`,
-      body: `${count} festes noves. Toca per veure-les al mapa.`,
+      body: `${count} festes noves. Toca per veure-les.`,
     }),
     newEvent: (venue, event, when) => ({
       title: `${venue} té festa nova`,

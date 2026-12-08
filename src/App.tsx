@@ -51,6 +51,7 @@ const EventAccessPage = lazy(() => import('./pages/EventAccessPage'));
 const EventDetailPage = lazy(() => import('./pages/EventDetailPage'));
 const VenuePage = lazy(() => import('./pages/VenuePage'));
 const VenueDayPage = lazy(() => import('./pages/VenueDayPage'));
+const NewEventsPage = lazy(() => import('./pages/NewEventsPage'));
 const PlacePage = lazy(() => import('./pages/PlacePage'));
 const PublicEventPage = lazy(() => import('./pages/PublicEventPage'));
 const GuestOrderDonePage = lazy(() => import('./pages/GuestOrderDonePage'));
@@ -259,6 +260,7 @@ const App = () => (
                     <Route path="/u/:userId" element={clubber(<UserProfilePage />)} />
                     <Route path="/local/:venueId" element={clubber(<VenuePage />, { explorer: true })} />
                     <Route path="/local/:venueId/dia/:day" element={clubber(<VenueDayPage />, { explorer: true })} />
+                    <Route path="/nuevas" element={clubber(<NewEventsPage />, { explorer: true })} />
                     <Route path="/sala/:nombre" element={clubber(<PlacePage />, { explorer: true })} />
                     <Route path="/chat/:userId" element={clubber(<ChatPage />)} />
                     <Route path="/profile" element={clubber(<ProfilePage />)} />

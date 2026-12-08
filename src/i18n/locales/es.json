@@ -4580,5 +4580,21 @@
             "failed": "No se ha podido renovar",
             "tooFar": "Como mucho, un año desde hoy"
         }
+    },
+    "newEvents": {
+        "title": "Recién añadidas",
+        "subtitle_one": "Las fiestas añadidas en el último día.",
+        "subtitle_other": "Las fiestas añadidas en los últimos {{count}} días.",
+        "empty": "Estos días no se ha añadido ninguna fiesta nueva.",
+        "seeAll": "Ver todas las fiestas",
+        "count_one": "{{count}} fiesta",
+        "count_other": "{{count}} fiestas",
+        "city": {
+            "madrid": "Madrid",
+            "barcelona": "Barcelona",
+            "alicante": "Alicante",
+            "mallorca": "Mallorca",
+            "otras": "Otras ciudades"
+        }
     }
 }

@@ -4580,5 +4580,21 @@
             "failed": "Couldn't renew",
             "tooFar": "At most one year from today"
         }
+    },
+    "newEvents": {
+        "title": "Just added",
+        "subtitle_one": "Parties added in the last day.",
+        "subtitle_other": "Parties added in the last {{count}} days.",
+        "empty": "No new parties have been added these days.",
+        "seeAll": "See all parties",
+        "count_one": "{{count}} party",
+        "count_other": "{{count}} parties",
+        "city": {
+            "madrid": "Madrid",
+            "barcelona": "Barcelona",
+            "alicante": "Alicante",
+            "mallorca": "Mallorca",
+            "otras": "Other cities"
+        }
     }
 }

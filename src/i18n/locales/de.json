@@ -4580,5 +4580,21 @@
             "failed": "Verlängern fehlgeschlagen",
             "tooFar": "Höchstens ein Jahr ab heute"
         }
+    },
+    "newEvents": {
+        "title": "Neu hinzugefügt",
+        "subtitle_one": "Partys, die am letzten Tag hinzugefügt wurden.",
+        "subtitle_other": "Partys, die in den letzten {{count}} Tagen hinzugefügt wurden.",
+        "empty": "In den letzten Tagen wurden keine neuen Partys hinzugefügt.",
+        "seeAll": "Alle Partys ansehen",
+        "count_one": "{{count}} Party",
+        "count_other": "{{count}} Partys",
+        "city": {
+            "madrid": "Madrid",
+            "barcelona": "Barcelona",
+            "alicante": "Alicante",
+            "mallorca": "Mallorca",
+            "otras": "Andere Städte"
+        }
     }
 }

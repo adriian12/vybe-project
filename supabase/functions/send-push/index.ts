@@ -174,7 +174,8 @@ const fromVenueEventsBulk = async (
       profileId: row.profile_id as string,
       kind: 'event' as const,
       ...pushTexts(locale).newEvents(venueName, count),
-      url: '/map',
+      // Las versiones sin «Recién añadidas» se quedan en el mapa.
+      url: '/map?nuevas=1',
       tag: `venue-events-${venueId}`,
       image: logo,
     };

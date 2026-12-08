@@ -4580,5 +4580,21 @@
             "failed": "No s'ha pogut renovar",
             "tooFar": "Com a molt, un any des d'avui"
         }
+    },
+    "newEvents": {
+        "title": "Acabades d'afegir",
+        "subtitle_one": "Les festes afegides l'últim dia.",
+        "subtitle_other": "Les festes afegides els últims {{count}} dies.",
+        "empty": "Aquests dies no s'ha afegit cap festa nova.",
+        "seeAll": "Veure totes les festes",
+        "count_one": "{{count}} festa",
+        "count_other": "{{count}} festes",
+        "city": {
+            "madrid": "Madrid",
+            "barcelona": "Barcelona",
+            "alicante": "Alacant",
+            "mallorca": "Mallorca",
+            "otras": "Altres ciutats"
+        }
     }
 }

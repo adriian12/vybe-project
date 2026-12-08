@@ -170,6 +170,12 @@ const MapPage = () => {
   // «¿Dónde seguimos?»: con `?desde=<hora>` sólo salen las fiestas abiertas
   // después de esa hora (las que siguen en marcha o empiezan poco después).
   const [params, setParams] = useSearchParams();
+  // El aviso «varias fiestas nuevas» abre `/map?nuevas=1`: las versiones de la
+  // app sin `/nuevas` se quedan en el mapa; las nuevas pasan a la lista.
+  const abrirNuevas = params.get('nuevas') === '1';
+  useEffect(() => {
+    if (abrirNuevas) navigate('/nuevas', { replace: true });
+  }, [abrirNuevas, navigate]);
   const desde = useMemo(() => {
     const valor = params.get('desde');
     const fecha = valor ? new Date(valor) : null;
