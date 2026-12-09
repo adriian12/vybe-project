@@ -42,6 +42,32 @@ interface Informe {
   desde: string | null;
 }
 
+interface Embudo {
+  pasos: { paso: string; n: number; sesiones: number }[];
+  campos: { campo: string; n: number }[];
+  errores: { codigo: string; n: number }[];
+}
+
+/** Los pasos del registro en el orden en que se dan (migración 162). */
+const PASOS_REGISTRO = [
+  'form_shown',
+  'form_invalid',
+  'submitted',
+  'error',
+  'email_sent',
+  'email_verified',
+  'social_tap',
+  'social_new',
+  'social_login',
+  'social_cancel',
+  'social_error',
+  'profile_type_shown',
+  'profile_shown',
+  'profile_guest',
+  'profile_saved',
+  'profile_error',
+] as const;
+
 interface Descargas {
   total: { ios: number; android: number };
   periodo: { ios: number; android: number };
@@ -170,6 +196,7 @@ const AdminAnalytics = () => {
   const [segmento, setSegmento] = useState<Segmento>('all');
   const [informe, setInforme] = useState<Informe | null>(null);
   const [descargas, setDescargas] = useState<Descargas | null>(null);
+  const [embudo, setEmbudo] = useState<Embudo | null>(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(false);
 
@@ -180,11 +207,13 @@ const AdminAnalytics = () => {
     void Promise.all([
       supabase.rpc('admin_analytics_report', { p_days: dias, p_segment: segmento }),
       supabase.rpc('admin_downloads_report', { p_days: dias }),
-    ]).then(([uso, desc]) => {
+      supabase.rpc('admin_signup_funnel' as never, { p_days: dias } as never),
+    ]).then(([uso, desc, reg]) => {
       if (cancelado) return;
       if (uso.error || desc.error) setError(true);
       setInforme((uso.data as unknown as Informe) ?? null);
       setDescargas((desc.data as unknown as Descargas) ?? null);
+      setEmbudo(reg.error ? null : ((reg.data as unknown as Embudo) ?? null));
       setCargando(false);
     });
     return () => {
@@ -461,6 +490,37 @@ const AdminAnalytics = () => {
                       />
                     ))}
                   </ul>
+                </Bloque>
+              )}
+
+              {embudo && embudo.pasos.length > 0 && (
+                <Bloque title={t('admin.analytics.signup.title')} hint={t('admin.analytics.signup.hint')}>
+                  <ul className="space-y-3">
+                    {PASOS_REGISTRO.map((paso) => embudo.pasos.find((p) => p.paso === paso))
+                      .filter((p): p is Embudo['pasos'][number] => Boolean(p))
+                      .map((p) => (
+                        <Fila
+                          key={p.paso}
+                          label={t(`admin.analytics.signup.steps.${p.paso}`, { defaultValue: p.paso })}
+                          value={p.sesiones}
+                          max={Math.max(...embudo.pasos.map((x) => x.sesiones), 1)}
+                          extra={t('admin.analytics.signup.times', { count: p.n })}
+                        />
+                      ))}
+                  </ul>
+                  {(embudo.campos.length > 0 || embudo.errores.length > 0) && (
+                    <p className="mt-4 text-caption text-muted-foreground">
+                      {embudo.campos.length > 0 &&
+                        t('admin.analytics.signup.fields', {
+                          list: embudo.campos.map((c) => `${c.campo} (${c.n})`).join(', '),
+                        })}
+                      {embudo.campos.length > 0 && embudo.errores.length > 0 && ' · '}
+                      {embudo.errores.length > 0 &&
+                        t('admin.analytics.signup.errors', {
+                          list: embudo.errores.map((e) => `${e.codigo} (${e.n})`).join(', '),
+                        })}
+                    </p>
+                  )}
                 </Bloque>
               )}
 

@@ -14,6 +14,7 @@ const MAX_BATCH = 50;
 const ALLOWED = new Set([
   'signup_started',
   'signup_completed',
+  'signup_step',
   'email_verified',
   'event_viewed',
   'location_verified',

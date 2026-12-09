@@ -10,6 +10,7 @@ import { useAppContext } from '@/context/app-context';
 import { supabase } from '@/integrations/supabase/client';
 import { api } from '@/services/api';
 import { cn } from '@/lib/utils';
+import { track } from '@/lib/observability';
 
 /** Planes rápidos: un toque en vez de escribir. */
 const PLANES = ['dance', 'meet', 'drinks', 'friends', 'whatever'] as const;
@@ -257,10 +258,16 @@ const CompleteProfileDialog = () => {
     };
   }, [abierto]);
 
+  // Embudo del registro: el diálogo se enseña (y en qué paso empieza).
+  useEffect(() => {
+    if (paso) track('signup_step', { step: paso === 'tipo' ? 'profile_type_shown' : 'profile_shown' });
+  }, [paso]);
+
   const entrarComoInvitado = async () => {
     setEligiendo(true);
     try {
       await api.setAccountType('guest');
+      track('signup_step', { step: 'profile_guest' });
       await refreshProfile();
       toast({ title: t('accountKind.guest.switched') });
     } catch {
@@ -280,9 +287,11 @@ const CompleteProfileDialog = () => {
         planTonight: data.planTonight,
         bio: data.bio,
       });
+      track('signup_step', { step: 'profile_saved' });
       await refreshProfile();
       toast({ title: t('completeProfile.done') });
     } catch {
+      track('signup_step', { step: 'profile_error' });
       toast({ title: t('common.error'), description: t('errors.generic'), variant: 'destructive' });
     }
   };

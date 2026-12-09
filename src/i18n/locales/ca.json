@@ -2561,7 +2561,8 @@
                 "account_deleted": "Esborren el compte",
                 "tickets_checkout": "Van a pagar entrades",
                 "event_rated": "Valoren una festa",
-                "explore_started": "Entren sense compte"
+                "explore_started": "Entren sense compte",
+                "signup_step": "Passos del registre"
             },
             "reasons": {
                 "follow": "Seguir un local",
@@ -2576,6 +2577,32 @@
                 "offer": "Ofertes",
                 "list": "Llista de convidats",
                 "generic": "Altres"
+            },
+            "signup": {
+                "title": "Registre pas a pas",
+                "hint": "Sessions que arriben a cada pas: on baixa molt d'un pas al següent és on marxa la gent.",
+                "times_one": "{{count}} vegada",
+                "times_other": "{{count}} vegades",
+                "fields": "Camps amb error: {{list}}",
+                "errors": "Errors: {{list}}",
+                "steps": {
+                    "form_shown": "Veu el formulari de registre",
+                    "form_invalid": "L'envia amb errors",
+                    "submitted": "L'envia bé",
+                    "error": "Error en crear el compte",
+                    "email_sent": "Compte creat, correu enviat",
+                    "email_verified": "Confirma el correu",
+                    "social_tap": "Prem Google o Apple",
+                    "social_new": "Compte nou amb Google o Apple",
+                    "social_login": "Entra amb Google o Apple (ja tenia compte)",
+                    "social_cancel": "Cancel·la Google o Apple",
+                    "social_error": "Error amb Google o Apple",
+                    "profile_type_shown": "Tria el tipus de compte",
+                    "profile_shown": "Veu «Completa el teu perfil»",
+                    "profile_guest": "Tria convidat",
+                    "profile_saved": "Completa el perfil",
+                    "profile_error": "Error en desar el perfil"
+                }
             }
         }
     },

@@ -9,6 +9,7 @@ import { api } from '@/services/api';
 import { DOWNLOAD_PATH, DownloadReason, siteMode } from '@/lib/hosts';
 import { authEmailService, authEmailMessage } from '@/services/auth-email';
 import { Input } from '@/components/ui/input';
+import { track } from '@/lib/observability';
 
 type Status = 'verifying' | 'success' | 'error' | 'pending';
 
@@ -82,6 +83,7 @@ const VerifyEmailPage = () => {
     async (confirmedEmail: string) => {
       setStatus('success');
       setEmail(confirmedEmail);
+      track('signup_step', { step: 'email_verified' });
       toast({ title: t('auth.verify.successTitle'), description: t('auth.verify.successBody') });
 
       // Quitamos el token del hash para que no quede en el historial.

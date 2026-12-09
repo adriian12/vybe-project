@@ -422,10 +422,21 @@ const UserRegisterForm = ({ kind }: { kind: AccountKind }) => {
   });
 
   const comprobarOcupado = useTakenCheck(form, t);
+  const tipo = kind === 'guest' ? 'guest' : 'user';
+
+  // Embudo del registro (admin › Métricas): dónde se queda la gente.
+  useEffect(() => {
+    track('signup_step', { step: 'form_shown', kind: tipo });
+  }, [tipo]);
+  const onInvalid = (errors: FieldErrors) => {
+    track('signup_step', { step: 'form_invalid', kind: tipo, fields: Object.keys(errors).join(',') });
+    onError(errors);
+  };
 
   const onSubmit = async (values: z.infer<typeof schema>) => {
     setIsLoading(true);
-    track('signup_started', { type: kind === 'guest' ? 'guest' : 'user' });
+    track('signup_started', { type: tipo });
+    track('signup_step', { step: 'submitted', kind: tipo });
 
     try {
       // El perfil lo crea el trigger handle_new_user() a partir de estos
@@ -446,8 +457,14 @@ const UserRegisterForm = ({ kind }: { kind: AccountKind }) => {
       });
 
       track('signup_completed', { type: 'user' });
+      track('signup_step', { step: 'email_sent', kind: tipo });
       navigate('/auth/verify-email-pending', { state: { email: values.email } });
     } catch (error) {
+      track('signup_step', {
+        step: 'error',
+        kind: tipo,
+        code: error instanceof AuthEmailFailure ? error.code : 'OTHER',
+      });
       handleSignUpError(error, values.email, {
         navigate,
         toast,
@@ -461,7 +478,7 @@ const UserRegisterForm = ({ kind }: { kind: AccountKind }) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit, onError)} className="space-y-4">
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4">
         <FormField
           control={form.control}
           name="name"

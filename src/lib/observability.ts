@@ -134,6 +134,7 @@ export const identifyUser = (profileId: string | null, role?: string) => {
 export type AnalyticsEvent =
   | 'signup_started'
   | 'signup_completed'
+  | 'signup_step'
   | 'email_verified'
   | 'event_viewed'
   | 'event_calendar_added'

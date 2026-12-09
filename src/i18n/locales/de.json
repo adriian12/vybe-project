@@ -2561,7 +2561,8 @@
                 "account_deleted": "Löschen das Konto",
                 "tickets_checkout": "Gehen zur Ticketkasse",
                 "event_rated": "Bewerten eine Party",
-                "explore_started": "Ohne Konto ansehen"
+                "explore_started": "Ohne Konto ansehen",
+                "signup_step": "Registrierungsschritte"
             },
             "reasons": {
                 "follow": "Einem Lokal folgen",
@@ -2576,6 +2577,32 @@
                 "offer": "Angebote",
                 "list": "Gästeliste",
                 "generic": "Sonstiges"
+            },
+            "signup": {
+                "title": "Registrierung Schritt für Schritt",
+                "hint": "Sitzungen, die jeden Schritt erreichen: Wo es von einem Schritt zum nächsten stark abfällt, springen die Leute ab.",
+                "times_one": "{{count}}-mal",
+                "times_other": "{{count}}-mal",
+                "fields": "Felder mit Fehlern: {{list}}",
+                "errors": "Fehler: {{list}}",
+                "steps": {
+                    "form_shown": "Sieht das Registrierungsformular",
+                    "form_invalid": "Sendet es mit Fehlern",
+                    "submitted": "Sendet es korrekt",
+                    "error": "Fehler beim Erstellen des Kontos",
+                    "email_sent": "Konto erstellt, E-Mail gesendet",
+                    "email_verified": "Bestätigt die E-Mail",
+                    "social_tap": "Tippt auf Google oder Apple",
+                    "social_new": "Neues Konto mit Google oder Apple",
+                    "social_login": "Meldet sich mit Google oder Apple an (bestehendes Konto)",
+                    "social_cancel": "Bricht Google oder Apple ab",
+                    "social_error": "Fehler mit Google oder Apple",
+                    "profile_type_shown": "Wählt die Kontoart",
+                    "profile_shown": "Sieht „Profil vervollständigen“",
+                    "profile_guest": "Wählt Gast",
+                    "profile_saved": "Vervollständigt das Profil",
+                    "profile_error": "Fehler beim Speichern des Profils"
+                }
             }
         }
     },

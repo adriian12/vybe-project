@@ -254,6 +254,16 @@ con test). En negocios va en la cabecera de la tarjeta, sin tener que abrirla.
   pantalla está en `PANTALLAS` del componente y en `admin.analytics.screens`.
 - Los datos por tipo empiezan a llenarse cuando la web y las apps llevan este
   código (las filas anteriores no tienen `session_id` y no salen).
+- **Registro paso a paso** (migración 162, `admin_signup_funnel`): la app
+  manda `signup_step` con `props.step` (formulario visto/con errores/enviado,
+  error con `code`, correo enviado y confirmado, Google/Apple pulsado, cuenta
+  nueva, entrada, cancelado o error, y el diálogo de completar perfil). El
+  bloque «Registro paso a paso» de Métricas cuenta sesiones por paso, los
+  campos que fallan y los códigos de error. Orden de los pasos: `PASOS_REGISTRO`
+  en `admin-analytics.tsx`.
+- **Recordatorio a quien explora sin cuenta**: desde la segunda apertura,
+  tarjeta en inicio (`lib/explorer-reminder.ts`, 5 días cerrada con la «×»);
+  evento `explorer_reminder` con `action` = shown/close/create/login.
 - Se borran a los 13 meses (cron `fiestea-purgar-analitica`).
 
 ## Cuentas con el correo sin confirmar (migración 154)

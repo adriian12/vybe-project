@@ -6,6 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAppContext } from '@/context/app-context';
 import { api } from '@/services/api';
 import { SocialLoginCancelled, signInWithProvider, SocialProvider, socialProviders } from '@/services/social-auth';
+import { track } from '@/lib/observability';
 
 /** El logo de Google, con sus colores. */
 const GoogleLogo = () => (
@@ -44,13 +45,19 @@ const Botones = ({ kind, proveedores }: { kind?: 'vyber' | 'guest'; proveedores:
 
   const entrar = async (provider: SocialProvider) => {
     setBusy(provider);
+    track('signup_step', { step: 'social_tap', provider, kind: kind ?? 'login' });
     try {
       const { isNew } = await signInWithProvider(provider);
+      track('signup_step', { step: isNew ? 'social_new' : 'social_login', provider });
       if (isNew && kind === 'guest') await api.setAccountType('guest').catch(() => undefined);
       await refreshSession();
       navigate('/home', { replace: true });
     } catch (error) {
-      if (error instanceof SocialLoginCancelled) return;
+      if (error instanceof SocialLoginCancelled) {
+        track('signup_step', { step: 'social_cancel', provider });
+        return;
+      }
+      track('signup_step', { step: 'social_error', provider });
       console.error('social login', error);
       const msg = error instanceof Error ? error.message : '';
       const yaRegistrado = msg.includes('already registered') || msg.includes('already exists') || msg.includes('email_exists');

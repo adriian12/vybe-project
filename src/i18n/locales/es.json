@@ -2561,7 +2561,8 @@
                 "account_deleted": "Borran la cuenta",
                 "tickets_checkout": "Van a pagar entradas",
                 "event_rated": "Valoran una fiesta",
-                "explore_started": "Entran sin cuenta"
+                "explore_started": "Entran sin cuenta",
+                "signup_step": "Pasos del registro"
             },
             "reasons": {
                 "follow": "Seguir un local",
@@ -2576,6 +2577,32 @@
                 "offer": "Ofertas",
                 "list": "Lista de invitados",
                 "generic": "Otros"
+            },
+            "signup": {
+                "title": "Registro paso a paso",
+                "hint": "Sesiones que llegan a cada paso: donde baja mucho de un paso al siguiente es donde se va la gente.",
+                "times_one": "{{count}} vez",
+                "times_other": "{{count}} veces",
+                "fields": "Campos con error: {{list}}",
+                "errors": "Errores: {{list}}",
+                "steps": {
+                    "form_shown": "Ve el formulario de registro",
+                    "form_invalid": "Lo envía con errores",
+                    "submitted": "Lo envía bien",
+                    "error": "Error al crear la cuenta",
+                    "email_sent": "Cuenta creada, correo enviado",
+                    "email_verified": "Confirma el correo",
+                    "social_tap": "Pulsa Google o Apple",
+                    "social_new": "Cuenta nueva con Google o Apple",
+                    "social_login": "Entra con Google o Apple (ya tenía cuenta)",
+                    "social_cancel": "Cancela Google o Apple",
+                    "social_error": "Error con Google o Apple",
+                    "profile_type_shown": "Elige tipo de cuenta",
+                    "profile_shown": "Ve «Completa tu perfil»",
+                    "profile_guest": "Elige invitado",
+                    "profile_saved": "Completa el perfil",
+                    "profile_error": "Error al guardar el perfil"
+                }
             }
         }
     },

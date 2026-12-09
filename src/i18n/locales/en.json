@@ -2561,7 +2561,8 @@
                 "account_deleted": "Delete account",
                 "tickets_checkout": "Go to ticket checkout",
                 "event_rated": "Rate a party",
-                "explore_started": "Browse without an account"
+                "explore_started": "Browse without an account",
+                "signup_step": "Sign-up steps"
             },
             "reasons": {
                 "follow": "Follow a venue",
@@ -2576,6 +2577,32 @@
                 "offer": "Offers",
                 "list": "Guest list",
                 "generic": "Other"
+            },
+            "signup": {
+                "title": "Sign-up step by step",
+                "hint": "Sessions reaching each step: a big drop from one step to the next is where people leave.",
+                "times_one": "{{count}} time",
+                "times_other": "{{count}} times",
+                "fields": "Fields with errors: {{list}}",
+                "errors": "Errors: {{list}}",
+                "steps": {
+                    "form_shown": "Sees the sign-up form",
+                    "form_invalid": "Submits it with errors",
+                    "submitted": "Submits it correctly",
+                    "error": "Error creating the account",
+                    "email_sent": "Account created, email sent",
+                    "email_verified": "Confirms the email",
+                    "social_tap": "Taps Google or Apple",
+                    "social_new": "New account with Google or Apple",
+                    "social_login": "Signs in with Google or Apple (existing account)",
+                    "social_cancel": "Cancels Google or Apple",
+                    "social_error": "Google or Apple error",
+                    "profile_type_shown": "Chooses account type",
+                    "profile_shown": "Sees “Complete your profile”",
+                    "profile_guest": "Chooses guest",
+                    "profile_saved": "Completes the profile",
+                    "profile_error": "Error saving the profile"
+                }
             }
         }
     },
