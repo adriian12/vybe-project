@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { GlassLoader } from '@/components/glass-loader';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Bell, ChevronRight, Flame, LayoutGrid, List, PartyPopper, RectangleVertical, User } from 'lucide-react';
+import { Bell, ChevronRight, Flame, LayoutGrid, List, PartyPopper, RectangleVertical, User, X } from 'lucide-react';
 import GoHomeButton from '@/components/go-home/go-home-button';
 import { useAppContext } from '@/context/app-context';
 import Header from '@/components/header';
@@ -20,6 +20,7 @@ import RatePartyPrompt from '@/components/rate-party';
 import { aplicarFiltros, conFlechazo, Franja } from '@/lib/party-filters';
 import { MUSICAS, musicaDe } from '@/lib/music';
 import { needsAccount } from '@/lib/explorer';
+import { cerrarRecordatorio, registrarVisita } from '@/lib/explorer-reminder';
 
 /** Cuántas tarjetas caben en el carrusel de destacados. */
 const DESTACADOS = 5;
@@ -62,6 +63,14 @@ const HomePage = () => {
   const { activeEvent, currentUser, isExplorer } = useAppContext();
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // «Crea tu cuenta» a quien vuelve sin cuenta (desde la segunda visita).
+  const [recordatorio, setRecordatorio] = useState(false);
+  useEffect(() => {
+    if (!isExplorer) return;
+    const mostrar = registrarVisita();
+    setRecordatorio(mostrar);
+    if (mostrar) track('explorer_reminder', { action: 'shown' });
+  }, [isExplorer]);
 
   const { withDistance, isLoading, activity, intents, busyIntent, toggleIntent } =
     useEventsFeed();
@@ -214,8 +223,45 @@ const HomePage = () => {
           </button>
         </section>
 
-        {/* Sin cuenta: una franja discreta, siempre a mano, sin ventanas. */}
-        {isExplorer && (
+        {/* Sin cuenta: desde la segunda visita, la tarjeta del recordatorio;
+            si no toca (o la ha cerrado), una franja discreta, siempre a mano. */}
+        {isExplorer && recordatorio && (
+          <section className="px-margin">
+            <div className="relative rounded-2xl bg-party-primary p-4 pr-11 text-ink">
+              <button
+                type="button"
+                onClick={() => {
+                  cerrarRecordatorio();
+                  setRecordatorio(false);
+                  track('explorer_reminder', { action: 'close' });
+                }}
+                aria-label={t('common.close')}
+                className="press absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full text-ink/70"
+              >
+                <X size={18} />
+              </button>
+              <p className="font-display text-title-card leading-snug">{t('explorer.reminder.title')}</p>
+              <p className="mt-1 text-body-sm text-ink/75">{t('explorer.reminder.body')}</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link
+                  to="/auth?type=user&mode=register"
+                  onClick={() => track('explorer_reminder', { action: 'create' })}
+                  className="press rounded-xl bg-ink px-4 py-2 font-display text-title-card text-party-primary"
+                >
+                  {t('explorer.create')}
+                </Link>
+                <Link
+                  to="/auth?type=user"
+                  onClick={() => track('explorer_reminder', { action: 'login' })}
+                  className="press text-body-sm font-bold underline underline-offset-2"
+                >
+                  {t('explorer.login')}
+                </Link>
+              </div>
+            </div>
+          </section>
+        )}
+        {isExplorer && !recordatorio && (
           <section className="px-margin">
             <Link
               to="/auth?type=user&mode=register"

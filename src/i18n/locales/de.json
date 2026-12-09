@@ -4525,7 +4525,11 @@
         "create": "Konto erstellen",
         "login": "Ich habe schon ein Konto",
         "keepBrowsing": "Weiter ansehen",
-        "banner": "Du siehst Fiestea ohne Konto"
+        "banner": "Du siehst Fiestea ohne Konto",
+        "reminder": {
+            "title": "Speichere deine Partys und erfahre von neuen",
+            "body": "Erstelle dein kostenloses Konto in 10 Sekunden mit Google, Apple oder deiner E-Mail."
+        }
     },
     "series": {
         "toggle": "Wiederholt sich jede Woche",

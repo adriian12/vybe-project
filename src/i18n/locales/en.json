@@ -4525,7 +4525,11 @@
         "create": "Create account",
         "login": "I already have an account",
         "keepBrowsing": "Keep browsing",
-        "banner": "You're browsing Fiestea without an account"
+        "banner": "You're browsing Fiestea without an account",
+        "reminder": {
+            "title": "Save your parties and hear about new ones",
+            "body": "Create your free account in 10 seconds with Google, Apple or your email."
+        }
     },
     "series": {
         "toggle": "Repeats every week",

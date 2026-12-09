@@ -4525,7 +4525,11 @@
         "create": "Crear cuenta",
         "login": "Ya tengo cuenta",
         "keepBrowsing": "Seguir mirando",
-        "banner": "Estás viendo Fiestea sin cuenta"
+        "banner": "Estás viendo Fiestea sin cuenta",
+        "reminder": {
+            "title": "Guarda tus fiestas y entérate de las nuevas",
+            "body": "Crea tu cuenta gratis en 10 segundos con Google, Apple o tu correo."
+        }
     },
     "series": {
         "toggle": "Se repite cada semana",

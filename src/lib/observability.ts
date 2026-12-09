@@ -162,7 +162,8 @@ export type AnalyticsEvent =
   | 'app_background'
   | 'explore_started'
   | 'account_prompt'
-  | 'account_prompt_cta';
+  | 'account_prompt_cta'
+  | 'explorer_reminder';
 
 interface QueuedEvent {
   name: AnalyticsEvent;

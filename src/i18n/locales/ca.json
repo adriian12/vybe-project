@@ -4525,7 +4525,11 @@
         "create": "Crear compte",
         "login": "Ja tinc compte",
         "keepBrowsing": "Continuar mirant",
-        "banner": "Estàs veient Fiestea sense compte"
+        "banner": "Estàs veient Fiestea sense compte",
+        "reminder": {
+            "title": "Desa les teves festes i assabenta't de les noves",
+            "body": "Crea el teu compte gratis en 10 segons amb Google, Apple o el teu correu."
+        }
     },
     "series": {
         "toggle": "Es repeteix cada setmana",

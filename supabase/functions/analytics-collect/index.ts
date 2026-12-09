@@ -40,6 +40,7 @@ const ALLOWED = new Set([
   'explore_started',
   'account_prompt',
   'account_prompt_cta',
+  'explorer_reminder',
 ]);
 
 const PLATFORMS = new Set(['ios', 'android', 'web']);
