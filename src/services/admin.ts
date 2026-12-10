@@ -133,7 +133,7 @@ export interface BulkEventFeatures {
 
 export interface ScannedEvent {
   id: string;
-  source: 'xceed' | 'ra' | 'fourvenues' | 'ticketclub' | 'fever' | 'social';
+  source: 'xceed' | 'ra' | 'fourvenues' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana';
   city: string;
   title: string;
   startAt: string;
@@ -366,13 +366,14 @@ export const adminService = {
   },
 
   /**
-   * Vuelve a escanear Xceed y Resident Advisor (`scan-sync`), **una llamada
-   * por ciudad** y las tres a la vez. Con una sola llamada para todas,
+   * Vuelve a escanear (`scan-sync`), **una llamada por ciudad** y todas a la
+   * vez: Barcelona, Madrid y Alicante (Xceed, RA, Ticketclub, Fever) y
+   * Mallorca (`palma`: Social Club, Es Molí y Banana Club). Con una sola llamada para todas,
    * Barcelona se comía el tiempo de la función, que moría (546/504) antes de
    * llegar a Madrid y Alicante: llevaban semanas sin actualizarse. Si falla
    * una ciudad, las demás se guardan igual; sólo es error si fallan todas.
    */
-  scan: async (cities: string[] = ['barcelona', 'madrid', 'alicante']): Promise<{ saved: number; cities: Record<string, Record<string, number | string>> }> => {
+  scan: async (cities: string[] = ['barcelona', 'madrid', 'alicante', 'palma']): Promise<{ saved: number; cities: Record<string, Record<string, number | string>> }> => {
     const resultados = await Promise.allSettled(
       cities.map(async (ciudad) => {
         const { data, error } = await supabase.functions.invoke('scan-sync', { body: { cities: [ciudad] } });

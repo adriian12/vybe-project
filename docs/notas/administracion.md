@@ -166,6 +166,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     fecha. `source_id` = final del enlace + día. Si cambian el diseño de la
     página, el lector devuelve 0 sin error: revisar el resumen de
     `scan-sync` («moli»: n).
+  - **Banana Club** (migración 163, 10-12-2026, fuente `banana`): salas de
+    Alcúdia (todo el año) y Cala Ratjada (temporada). Lee el estado de Next
+    (`initialEvents`) de `bananaclub.es/es/events` y `/es/cala-rajada/events`:
+    las de Fourvenues traen `location` y tarifas (precio = la más barata
+    disponible); las de su catálogo (Nochevieja) traen `venueKey` y el cartel
+    en `/api/events-catalog/<slug>/poster`. El enlace es su web (incrusta la
+    compra), nunca Fourvenues. Coordenadas fijas en `BANANA_SALAS`. Las
+    fiestas llevan su localidad (`Alcúdia`, `Cala Ratjada`), no Palma: en el
+    panel salen en la pestaña «Mallorca» (`MALLORCA` en `admin-scanner.tsx`)
+    y `scan_auto_import` les pone la región Illes Balears. No hay sala en
+    Manacor. Entra con el escaneo de Palma de cada mañana.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident

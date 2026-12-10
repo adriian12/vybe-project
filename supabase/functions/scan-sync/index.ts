@@ -28,6 +28,8 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *   · **Es Molí d'es Comte** (Palma, migración 160): su página de entradas
  *     (WordPress), con un bloque por fiesta y la compra en Fourvenues o
  *     Entradium. También pasan solas a la app.
+ *   · **Banana Club** (Alcúdia y Cala Ratjada, migración 163): el estado de
+ *     Next de su web. Entra con el escaneo de Palma y pasa sola a la app.
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -39,7 +41,7 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli';
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana';
 
 const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
@@ -47,11 +49,11 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
   alicante: { nombre: 'Alicante', ra: 613, bbox: '-0.75,38.20,-0.30,38.60', alias: ['alicante', 'alacant'] },
   // Palma (migración 159): sólo las discotecas que venden en su propia web.
   // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
-  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli'] },
+  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana'] },
 };
 
 /** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
-const AUTOMATICAS = ['social', 'fourvenues', 'moli'];
+const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana'];
 
 interface Fila {
   source: Fuente;
@@ -663,6 +665,135 @@ const moli = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------------- Banana Club
+/**
+ * Banana Club (migración 163): discoteca con dos salas en el norte de
+ * Mallorca, Alcúdia (todo el año) y Cala Ratjada (temporada). Su web es de
+ * Next y cada página de eventos trae la lista en el estado (`initialEvents`):
+ * las que vende por Fourvenues (con `location`, coordenadas y tarifas) y las
+ * de su propio catálogo (con `venueKey`, como Nochevieja). El enlace es el de
+ * su web, que ya incrusta la compra; no se toca Fourvenues.
+ */
+const BANANA = 'https://www.bananaclub.es';
+const BANANA_SALAS: Record<string, { city: string; place_name: string; address: string; latitude: number; longitude: number }> = {
+  alcudia: {
+    city: 'Alcúdia',
+    place_name: 'Banana Club Alcúdia',
+    address: 'Av. Tucà, 1, 07400 Alcúdia, Illes Balears',
+    latitude: 39.8394726,
+    longitude: 3.1203411,
+  },
+  'cala-rajada': {
+    city: 'Cala Ratjada',
+    place_name: 'Banana Club Cala Ratjada',
+    address: 'Carrer des Coconar, 21, 07590 Cala Ratjada, Illes Balears',
+    latitude: 39.7096085,
+    longitude: 3.4598089,
+  },
+};
+
+interface EventoBanana {
+  _id?: string;
+  id?: string;
+  name?: string;
+  slug?: string;
+  start_date?: string;
+  end_date?: string;
+  image_url?: string;
+  age?: number;
+  minimumAge?: number;
+  music_genres?: string[];
+  genres?: string[];
+  description?: string;
+  venueKey?: string;
+  location?: { city?: string; name?: string } | null;
+  ticket_rates?: { available?: boolean; current_price?: { price?: number } | null }[];
+}
+
+/** La sala de una fiesta: por `venueKey` o por la ciudad de Fourvenues. */
+const salaBanana = (e: EventoBanana, pagina: string) => {
+  if (e.venueKey && BANANA_SALAS[e.venueKey]) return [e.venueKey, BANANA_SALAS[e.venueKey]] as const;
+  const ciudad = (e.location?.city ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (ciudad.includes('alcudia')) return ['alcudia', BANANA_SALAS.alcudia] as const;
+  if (ciudad.includes('rajada') || ciudad.includes('ratjada') || ciudad.includes('capdepera')) {
+    return ['cala-rajada', BANANA_SALAS['cala-rajada']] as const;
+  }
+  return [pagina, BANANA_SALAS[pagina]] as const;
+};
+
+const banana = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'palma') return [];
+  const filas: Fila[] = [];
+  const paginas: [string, string][] = [
+    ['alcudia', `${BANANA}/es/events`],
+    ['cala-rajada', `${BANANA}/es/cala-rajada/events`],
+  ];
+  for (const [pagina, url] of paginas) {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' } });
+    if (!r.ok) throw new Error(`BANANA_${r.status}`);
+    const html = await r.text();
+    const datos = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)]
+      .map((m) => {
+        try {
+          return JSON.parse(m[1]) as string;
+        } catch {
+          return '';
+        }
+      })
+      .join('');
+    const i = datos.indexOf('"initialEvents":[');
+    if (i < 0) continue;
+    // La lista son objetos seguidos dentro de un array: se leen uno a uno.
+    let pos = i + '"initialEvents":['.length;
+    while (datos[pos] === '{') {
+      const bruto = objetoEn(datos, pos);
+      if (!bruto) break;
+      pos += bruto.length;
+      if (datos[pos] === ',') pos++;
+      let e: EventoBanana;
+      try {
+        e = JSON.parse(bruto) as EventoBanana;
+      } catch {
+        continue;
+      }
+      const nombre = texto(e.name);
+      const inicio = e.start_date ? deMadrid(e.start_date) : null;
+      if (!nombre || !inicio || !e.slug) continue;
+      const [clave, sala] = salaBanana(e, pagina);
+      if (!sala) continue;
+      let fin = e.end_date ? deMadrid(e.end_date) : null;
+      if (fin && fin <= inicio) fin = null;
+      const precios = (e.ticket_rates ?? [])
+        .filter((t) => t.available !== false)
+        .map((t) => t.current_price?.price)
+        .filter((p): p is number => typeof p === 'number' && p >= 0);
+      const imagen = texto(e.image_url);
+      filas.push({
+        source: 'banana',
+        source_id: e.slug,
+        city: sala.city,
+        title: nombre.replace(/\s+/g, ' '),
+        start_at: inicio,
+        end_at: fin,
+        place_name: sala.place_name,
+        address: sala.address,
+        latitude: sala.latitude,
+        longitude: sala.longitude,
+        image_url: imagen ? (imagen.startsWith('/') ? `${BANANA}${imagen}` : imagen) : null,
+        // Las de su catálogo viven en /events/<sala>/<slug>; las de Fourvenues, en /events/<slug>.
+        ticket_url: e.venueKey ? `${BANANA}/es/events/${clave}/${e.slug}` : `${BANANA}/es/events/${e.slug}`,
+        genres: (e.music_genres ?? e.genres ?? []).slice(0, 5),
+        lineup: [],
+        price: precios.length ? Math.min(...precios) : null,
+        min_age: e.age ?? e.minimumAge ?? null,
+        synced_at: ahora(),
+        description: texto(e.description)?.slice(0, 4000) ?? null,
+      });
+    }
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -812,7 +943,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli]] as const;
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana]] as const;
     const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
     for (const [fuente, leer] of lectores) {
       if (!fuentes.includes(fuente)) continue;

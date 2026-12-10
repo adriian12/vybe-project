@@ -15,8 +15,10 @@ const POR_PAGINA = 60;
 const TANDA = 40;
 /** Con más fiestas que esto, un solo aviso a los seguidores en vez de uno por fiesta. */
 const AVISO_UNICO = 3;
-// Palma (migración 159): Social Club y Zar, que pasan solas a la app.
-const CIUDADES = ['Barcelona', 'Madrid', 'Alicante', 'Palma'] as const;
+// Mallorca (migraciones 159, 160 y 163): Social Club, Zar, Es Molí y Banana
+// Club (Alcúdia y Cala Ratjada), que pasan solas a la app.
+const CIUDADES = ['Barcelona', 'Madrid', 'Alicante', 'Mallorca'] as const;
+const MALLORCA = ['Palma', 'Alcúdia', 'Cala Ratjada'];
 const FUENTE: Record<ScannedEvent['source'], string> = {
   xceed: 'Xceed',
   ra: 'Resident Advisor',
@@ -24,6 +26,8 @@ const FUENTE: Record<ScannedEvent['source'], string> = {
   ticketclub: 'Ticketclub',
   fever: 'Fever',
   social: 'Social Club',
+  moli: "Es Molí d'es Comte",
+  banana: 'Banana Club',
 };
 
 const idDe = (grupo: ScannedEvent[]) => grupo.map((e) => e.id).sort().join('|');
@@ -84,7 +88,7 @@ const AdminScanner = ({ onImported }: { onImported?: () => void }) => {
     const q = clave(busqueda);
     const lista = (eventos ?? []).filter(
       (e) =>
-        (!ciudad || e.city === ciudad) &&
+        (!ciudad || e.city === ciudad || (ciudad === 'Mallorca' && MALLORCA.includes(e.city))) &&
         (!q || clave(e.title).includes(q) || clave(e.placeName).includes(q) || e.lineup.some((a) => clave(a).includes(q))),
     );
     // Las ya añadidas, al final: lo que queda por revisar va arriba.
