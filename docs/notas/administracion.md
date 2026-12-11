@@ -180,6 +180,28 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     panel salen en la pestaña «Mallorca» (`MALLORCA` en `admin-scanner.tsx`)
     y `scan_auto_import` les pone la región Illes Balears. No hay sala en
     Manacor. Entra con el escaneo de Palma de cada mañana.
+- **Escáner de Alicante: discotecas que pasan solas** (migración 164,
+  11-12-2026). Cada fiesta lleva la sala en `place_name`, así que cada una
+  tiene su ficha `/sala/<nombre>` (`PlacePage`) sin crear negocio.
+  - **Texaco** (Playa de San Juan, fuente `texaco`): `scan-sync` lee el
+    `ItemList` JSON-LD de `texaco.grupotxc.com/programacion` y el `Event` de
+    cada ficha (fecha, cartel; sin hora de cierre ni precio, gratis si la
+    descripción lo dice). Enlace: su ficha. `CIUDADES.alicante.fuentes`
+    lleva las de siempre más `texaco`. Cron `fiestea-escaner-alicante`
+    (10:05 de Madrid).
+  - **Marmarela, Copity, Upikum, Magma Club y The One** venden por
+    Fourvenues: las lee el PC con `tools/escaner-alicante.mjs` (fuente
+    `fourvenues`). No abre `site.fourvenues.com` (devuelve 403 a Playwright):
+    sirve una página propia con el script del calendario incrustable
+    (`fourvenues.com/assets/iframe/<microsite>/calendar@`, el que usa
+    upikum.com) y recoge la respuesta de `cli-api-service…/api/events`.
+    Microsites: `marmarela`, `copity`, `upikum-club`, `magma-club`,
+    `sala-the-one1`; coordenadas fijas en `SALAS`. Upikum enlaza a
+    `upikum.com/calendario/` (compra dentro de su web); las demás, a
+    `site.fourvenues.com/es/<microsite>/events/<slug>-<code>`. Tarea de
+    Windows «Fiestea - escáner Alicante» (10:40); registro en
+    `tools/escaner-alicante.log`. Para otra sala de Fourvenues: una entrada
+    más en `SALAS`.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident

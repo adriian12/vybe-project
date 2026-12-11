@@ -41,19 +41,25 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana';
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana' | 'texaco';
 
 const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
   madrid: { nombre: 'Madrid', ra: 41, bbox: '-3.90,40.25,-3.50,40.60', alias: ['madrid'] },
-  alicante: { nombre: 'Alicante', ra: 613, bbox: '-0.75,38.20,-0.30,38.60', alias: ['alicante', 'alacant'] },
+  // Alicante (migración 164): las de siempre y Texaco, que vende en su web. Las
+  // discotecas de Fourvenues (Marmarela, Copity, Upikum, Magma, The One) las lee
+  // el PC: `tools/escaner-alicante.mjs`.
+  alicante: {
+    nombre: 'Alicante', ra: 613, bbox: '-0.75,38.20,-0.30,38.60', alias: ['alicante', 'alacant'],
+    fuentes: ['xceed', 'ra', 'ticketclub', 'fever', 'texaco'],
+  },
   // Palma (migración 159): sólo las discotecas que venden en su propia web.
   // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
   palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana'] },
 };
 
 /** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
-const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana'];
+const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana', 'texaco'];
 
 interface Fila {
   source: Fuente;
@@ -794,6 +800,81 @@ const banana = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------------- Texaco
+// Texaco (Playa de San Juan, Alicante) vende en su web (Next). La programación
+// trae un `ItemList` en JSON-LD con el enlace de cada fiesta, y la ficha de
+// cada una un `Event` con fecha, cartel y sala. No dan hora de cierre ni precio
+// (sólo «ENTRADA GRATUITA» en la descripción, cuando lo es).
+const TEXACO = 'https://texaco.grupotxc.com';
+const TEXACO_SALA = {
+  place_name: 'Texaco',
+  address: 'Avenida de la Costa Blanca, 128, 03540 Alicante',
+  latitude: 38.3662867,
+  longitude: -0.4116083,
+};
+
+const jsonLd = (html: string): Record<string, unknown>[] =>
+  [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].flatMap((m) => {
+    try {
+      const j = JSON.parse(m[1]);
+      return Array.isArray(j) ? j : [j];
+    } catch {
+      return [];
+    }
+  });
+
+const texaco = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'alicante') return [];
+  const cab = { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' };
+  const r = await fetch(`${TEXACO}/programacion`, { headers: cab });
+  if (!r.ok) throw new Error(`TEXACO_${r.status}`);
+  const lista = jsonLd(await r.text()).find((j) => j['@type'] === 'ItemList');
+  const urls = [...new Set(((lista?.itemListElement ?? []) as { url?: string }[])
+    .map((i) => texto(i.url))
+    .filter((u): u is string => !!u && u.startsWith(`${TEXACO}/programacion/`)))].slice(0, 40);
+  const filas: Fila[] = [];
+  // De cinco en cinco para no cargar su web.
+  for (let i = 0; i < urls.length; i += 5) {
+    const fichas = await Promise.all(urls.slice(i, i + 5).map(async (url) => {
+      try {
+        const f = await fetch(url, { headers: cab });
+        return f.ok ? { url, html: await f.text() } : null;
+      } catch {
+        return null;
+      }
+    }));
+    for (const ficha of fichas) {
+      if (!ficha) continue;
+      const e = jsonLd(ficha.html).find((j) => j['@type'] === 'Event');
+      const nombre = texto(e?.name);
+      const inicio = texto(e?.startDate);
+      if (!e || !nombre || !inicio || Number.isNaN(Date.parse(inicio))) continue;
+      if (String(e.eventStatus ?? '').includes('Cancelled')) continue;
+      const fin = texto(e.endDate);
+      const imagen = Array.isArray(e.image) ? texto(e.image[0]) : texto(e.image);
+      const descripcion = texto(e.description);
+      filas.push({
+        source: 'texaco',
+        source_id: ficha.url.split('/').pop() ?? ficha.url,
+        city: CIUDADES[ciudad].nombre,
+        title: nombre.replace(/\s+/g, ' '),
+        start_at: new Date(inicio).toISOString(),
+        end_at: fin && Date.parse(fin) > Date.parse(inicio) ? new Date(fin).toISOString() : null,
+        ...TEXACO_SALA,
+        image_url: imagen,
+        ticket_url: ficha.url,
+        genres: [],
+        lineup: [],
+        price: descripcion && /gratu[ií]t|gratis|free/i.test(descripcion) ? 0 : null,
+        min_age: null,
+        synced_at: ahora(),
+        description: descripcion?.slice(0, 4000) ?? null,
+      });
+    }
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -943,7 +1024,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana]] as const;
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana], ['texaco', texaco]] as const;
     const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
     for (const [fuente, leer] of lectores) {
       if (!fuentes.includes(fuente)) continue;
