@@ -78,6 +78,9 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     un único «Fiestea ha añadido varias fiestas nuevas» (`EVENTS_BULK` en
     `send-push`, `newEvents` en `push-texts`) que abre `/map`.
   - Las ya añadidas salen al final, al 40 % de opacidad y sin poder marcarse.
+  - «Recién añadidas» (`/nuevas`, `NewEventsPage`): una pestaña por ciudad con
+    su número (fija bajo la cabecera); sin elegir, abre la ciudad de la fiesta
+    nueva más cercana al usuario.
   - Funout (migración 161): con más de 5 fiestas en una llamada,
     `admin_import_funout` también calla y manda el aviso único con las que
     son nuevas de verdad (las que ya estaban sólo se ponen al día). Con 5 o

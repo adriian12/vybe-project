@@ -7,19 +7,21 @@ import Footer from '@/components/footer';
 import EventCard from '@/components/event-card';
 import { supabase } from '@/integrations/supabase/client';
 import { isEventLive, useEventsFeed } from '@/hooks/use-events-feed';
-import { agruparPorCiudad, DIAS_NUEVAS } from '@/lib/new-events';
+import { agruparPorCiudad, DIAS_NUEVAS, type CiudadNueva } from '@/lib/new-events';
 import { track } from '@/lib/observability';
 
 /**
  * «Recién añadidas» (`/nuevas`): lo que abre el aviso «Fiestea ha añadido
  * varias fiestas nuevas». Las fiestas que aún no han acabado y se añadieron
- * en los últimos días, separadas por Madrid, Barcelona, Alicante y Mallorca.
+ * en los últimos días, separadas por Madrid, Barcelona, Alicante y Mallorca,
+ * con una pestaña por ciudad (se abre la más cercana).
  */
 const NewEventsPage = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { withDistance, isLoading, activity, intents, busyIntent, toggleIntent } = useEventsFeed();
   const [nuevas, setNuevas] = useState<Set<string> | null>(null);
+  const [elegida, setElegida] = useState<CiudadNueva | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -44,6 +46,18 @@ const NewEventsPage = () => {
     [nuevas, withDistance],
   );
   const cargando = nuevas === null || (isLoading && grupos.length === 0);
+
+  // Sin elegir, la ciudad con la fiesta nueva más cercana (o la primera si no hay ubicación).
+  const cercana = useMemo(() => {
+    let mejor: { ciudad: CiudadNueva; d: number } | null = null;
+    for (const { ciudad, items } of grupos) {
+      for (const { distance } of items) {
+        if (distance !== null && (!mejor || distance < mejor.d)) mejor = { ciudad, d: distance };
+      }
+    }
+    return mejor?.ciudad ?? grupos[0]?.ciudad ?? null;
+  }, [grupos]);
+  const activa = grupos.find((g) => g.ciudad === elegida) ?? grupos.find((g) => g.ciudad === cercana) ?? grupos[0];
 
   return (
     <div className="min-h-screen pb-[calc(var(--nav-h)+2rem)] pt-[var(--header-h)]">
@@ -81,8 +95,42 @@ const NewEventsPage = () => {
             </button>
           </div>
         ) : (
-          grupos.map(({ ciudad, items }) => (
-            <section key={ciudad} className="space-y-3">
+          <>
+            {grupos.length > 1 && (
+              <div
+                role="tablist"
+                aria-label={t('newEvents.title')}
+                className="sticky top-[var(--header-h)] z-10 -mx-margin flex gap-2 overflow-x-auto bg-background/95 px-margin py-2 backdrop-blur [scrollbar-width:none]"
+              >
+                {grupos.map(({ ciudad, items }) => {
+                  const on = ciudad === activa?.ciudad;
+                  return (
+                    <button
+                      key={ciudad}
+                      type="button"
+                      role="tab"
+                      aria-selected={on}
+                      onClick={() => {
+                        setElegida(ciudad);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`press flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 font-display text-body-sm font-bold transition-colors ${
+                        on ? 'bg-party-primary text-ink' : 'bg-surface-low text-party-gray'
+                      }`}
+                    >
+                      {t(`newEvents.city.${ciudad}`)}
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 text-label-pill ${on ? 'bg-ink/15' : 'bg-surface-high'}`}
+                      >
+                        {items.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          {activa && [activa].map(({ ciudad, items }) => (
+            <section key={ciudad} role="tabpanel" className="space-y-3">
               <h2 className="flex items-baseline justify-between gap-3 font-display text-headline-md">
                 {t(`newEvents.city.${ciudad}`)}
                 <span className="text-body-sm font-bold text-party-gray">
@@ -109,7 +157,8 @@ const NewEventsPage = () => {
                 ))}
               </div>
             </section>
-          ))
+          ))}
+          </>
         )}
       </main>
 
