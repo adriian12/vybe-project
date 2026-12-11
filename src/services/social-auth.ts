@@ -4,6 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 /**
  * Iniciar sesión con Google o con Apple en la app (migración 075).
  *
+ * Apple no mete el nombre en el `idToken`: lo da aparte, en la respuesta del
+ * iPhone, y sólo la primera vez que alguien entra en la app. Por eso se recoge
+ * aquí y se devuelve (`appleName`) para guardarlo en el perfil; si se pierde,
+ * el perfil se queda con el principio del correo (`fvgnyc5mzn` del correo
+ * oculto de Apple) y lo arregla `AppleNameDialog`.
+ *
  * El plugin nativo (`@capgo/capacitor-social-login`) abre la hoja del sistema
  * y devuelve el `idToken`; Supabase lo verifica con `signInWithIdToken` y crea
  * la cuenta si no existía (el perfil lo hace `handle_new_user`, con el nombre
@@ -58,7 +64,20 @@ const nonceDelToken = (idToken: string): string | undefined => {
  * Inicia sesión y devuelve si la cuenta es nueva (para aplicar el tipo de
  * cuenta elegido en el registro).
  */
-export const signInWithProvider = async (provider: SocialProvider): Promise<{ isNew: boolean }> => {
+/** Nombre y apellidos de la respuesta de Apple (sólo vienen en el primer acceso). */
+const nombreDeApple = (res: unknown): string | null => {
+  const r = (res as { result?: Record<string, unknown> } | null)?.result ?? {};
+  const perfil = (r.profile ?? r) as { givenName?: string | null; familyName?: string | null };
+  const nombre = [perfil.givenName, perfil.familyName]
+    .map((x) => (typeof x === 'string' ? x.trim() : ''))
+    .filter(Boolean)
+    .join(' ');
+  return nombre ? nombre.slice(0, 60) : null;
+};
+
+export const signInWithProvider = async (
+  provider: SocialProvider,
+): Promise<{ isNew: boolean; appleName: string | null }> => {
   const { SocialLogin } = await import('@capgo/capacitor-social-login');
   if (!iniciado) {
     await SocialLogin.initialize({
@@ -76,12 +95,14 @@ export const signInWithProvider = async (provider: SocialProvider): Promise<{ is
   const hash = await sha256(crudo);
 
   let idToken: string | undefined;
+  let appleName: string | null = null;
   try {
     const res = await SocialLogin.login({
       provider,
       options: provider === 'google' ? { scopes: ['email', 'profile'], nonce: hash } : { scopes: ['email', 'name'], nonce: hash },
     } as never);
     idToken = (res as { result?: { idToken?: string | null } }).result?.idToken ?? undefined;
+    if (provider === 'apple') appleName = nombreDeApple(res);
   } catch (error) {
     if (/cancel/i.test(error instanceof Error ? error.message : String(error))) throw new SocialLoginCancelled();
     throw error;
@@ -97,5 +118,7 @@ export const signInWithProvider = async (provider: SocialProvider): Promise<{ is
   if (error) throw error;
 
   const creado = data.user?.created_at ? new Date(data.user.created_at).getTime() : 0;
-  return { isNew: Date.now() - creado < 5 * 60_000 };
+  // También en los datos de la cuenta, por si el perfil se vuelve a crear.
+  if (appleName) await supabase.auth.updateUser({ data: { full_name: appleName } }).catch(() => undefined);
+  return { isNew: Date.now() - creado < 5 * 60_000, appleName };
 };

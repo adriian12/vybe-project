@@ -4627,5 +4627,13 @@
             "mallorca": "Mallorca",
             "otras": "Altres ciutats"
         }
+    },
+    "appleName": {
+        "title": "Com et dius?",
+        "body": "Apple no ens va passar el teu nom i a Fiestea surts com a «{{name}}». Posa el nom amb què vols que et vegin.",
+        "placeholder": "El teu nom",
+        "save": "Desa",
+        "later": "Ara no",
+        "done": "Fet, ara surts com a {{name}}"
     }
 }

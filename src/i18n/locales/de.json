@@ -4627,5 +4627,13 @@
             "mallorca": "Mallorca",
             "otras": "Andere Städte"
         }
+    },
+    "appleName": {
+        "title": "Wie heißt du?",
+        "body": "Apple hat uns deinen Namen nicht übermittelt, deshalb erscheinst du in Fiestea als „{{name}}“. Gib den Namen ein, unter dem dich andere sehen sollen.",
+        "placeholder": "Dein Name",
+        "save": "Speichern",
+        "later": "Jetzt nicht",
+        "done": "Fertig, du erscheinst jetzt als {{name}}"
     }
 }

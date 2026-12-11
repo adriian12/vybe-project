@@ -4627,5 +4627,13 @@
             "mallorca": "Mallorca",
             "otras": "Otras ciudades"
         }
+    },
+    "appleName": {
+        "title": "¿Cómo te llamas?",
+        "body": "Apple no nos pasó tu nombre y en Fiestea sales como «{{name}}». Pon el nombre con el que quieres que te vean.",
+        "placeholder": "Tu nombre",
+        "save": "Guardar",
+        "later": "Ahora no",
+        "done": "Listo, ya sales como {{name}}"
     }
 }

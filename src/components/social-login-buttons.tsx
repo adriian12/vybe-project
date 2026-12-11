@@ -7,6 +7,7 @@ import { useAppContext } from '@/context/app-context';
 import { api } from '@/services/api';
 import { SocialLoginCancelled, signInWithProvider, SocialProvider, socialProviders } from '@/services/social-auth';
 import { track } from '@/lib/observability';
+import { tieneNombreAutomatico } from '@/lib/apple-name';
 
 /** El logo de Google, con sus colores. */
 const GoogleLogo = () => (
@@ -47,8 +48,14 @@ const Botones = ({ kind, proveedores }: { kind?: 'vyber' | 'guest'; proveedores:
     setBusy(provider);
     track('signup_step', { step: 'social_tap', provider, kind: kind ?? 'login' });
     try {
-      const { isNew } = await signInWithProvider(provider);
+      const { isNew, appleName } = await signInWithProvider(provider);
       track('signup_step', { step: isNew ? 'social_new' : 'social_login', provider });
+      // El nombre de Apple sólo sustituye al automático (el principio del
+      // correo), nunca a uno que la persona ya haya puesto.
+      if (appleName) {
+        const perfil = await api.getCurrentProfile().catch(() => null);
+        if (perfil && tieneNombreAutomatico(perfil)) await api.updateProfile({ name: appleName }).catch(() => undefined);
+      }
       if (isNew && kind === 'guest') await api.setAccountType('guest').catch(() => undefined);
       await refreshSession();
       navigate('/home', { replace: true });

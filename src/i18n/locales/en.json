@@ -4627,5 +4627,13 @@
             "mallorca": "Mallorca",
             "otras": "Other cities"
         }
+    },
+    "appleName": {
+        "title": "What's your name?",
+        "body": "Apple didn't share your name, so on Fiestea you show up as “{{name}}”. Add the name you want people to see.",
+        "placeholder": "Your name",
+        "save": "Save",
+        "later": "Not now",
+        "done": "Done, you now show up as {{name}}"
     }
 }

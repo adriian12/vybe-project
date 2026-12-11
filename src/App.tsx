@@ -35,6 +35,7 @@ import ChatPage from './pages/ChatPage';
 import ProfilePage from './pages/ProfilePage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import CompleteProfileDialog from '@/components/complete-profile-dialog';
+import AppleNameDialog from '@/components/apple-name-dialog';
 
 /**
  * Pantallas que se cargan cuando hacen falta.
@@ -178,6 +179,7 @@ const App = () => (
             <PwaPrompt />
             <PremiumFeatures />
             <CompleteProfileDialog />
+            <AppleNameDialog />
             <SupercrushDialog />
             <DevSentryCheck />
             <DeepLinks />

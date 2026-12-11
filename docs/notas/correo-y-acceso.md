@@ -71,6 +71,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   Google; Fiester@ rellena la ficha (`FiesterForm`). Pasar de invitado a
   fiester@ sin ficha pide el mismo formulario (`account-type-card.tsx`); si
   ya fue fiester@, sus datos siguen y se cambian en el perfil.
+- **Nombre con Apple (11-12-2026).** Apple no pone el nombre en el `idToken`:
+  lo da en la respuesta del iPhone y sólo en el primer acceso. Hasta la 1.2.2
+  se perdía y el perfil se quedaba con el principio del correo (con «Ocultar
+  mi correo», algo como `fvgnyc5mzn`). Ahora `signInWithProvider` devuelve
+  `appleName`, que se guarda en el perfil si el nombre es el automático
+  (`lib/apple-name.ts`) y en `full_name` de la cuenta. A quien ya lo tenía
+  automático, `apple-name-dialog.tsx` le pregunta una vez «¿Cómo te llamas?».
+  El correo `@privaterelay.appleid.com` no se puede cambiar (lo elige la
+  persona); para que le lleguen los correos, el dominio de envío tiene que
+  estar dado de alta en Apple Developer (Sign in with Apple for Email
+  Communication).
 
 - **Correos propios de Supabase Auth** (aviso de contraseña cambiada y confirmación de cambio de correo): salen por el SMTP de Resend (`smtp.resend.com:465`, usuario `resend`, la `RESEND_API_KEY`) desde `no-reply@fiestea.es` con remitente «Fiestea». Hasta el 23-11-2026 salían por el Gmail `vybe.party@gmail.com` como «Vybe». Plantillas en español con la marca; se cambian por la Management API (`/config/auth`).
 
