@@ -59,3 +59,17 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   iPad se instala igual, en modo iPhone.
 
 - **Origen de la instalación** (migración 149). Plugin `FiesteaInstall` (`FiesteaInstallPlugin.java`; en iOS dentro de `MainViewController.swift` para no tocar el proyecto de Xcode): Android `test` si `firebase.test.lab` (robots del informe previo al lanzamiento), `store` si la instaló `com.android.vending`, si no `sideload`; iOS `testflight` con recibo `sandboxReceipt` (TestFlight y revisión de Apple), `store` si no. `get_downloads_report` (Telegram) sólo cuenta `store` y las filas sin origen de versiones viejas, y no cuenta los avisos de cuentas de prueba. Las aperturas anteriores de versiones no publicadas se marcaron a mano el 26-11-2026.
+- **Aviso «Hay una versión nueva de Fiestea»** (11-12-2026). Edge Function
+  `notify-update` (secreto `x-push-secret`, `{ platform, build, dry? }`): avisa a
+  los teléfonos de esa plataforma con `push_subscriptions.app_build` menor que
+  `build` o vacío, en su idioma (`appUpdate` de `push-texts`). Lo lanza
+  `tools/aviso-revisiones.mjs` (tarea de Windows «Fiestea - aviso de revisiones»,
+  cada 30 min) una hora después de ver la versión publicada en cada tienda; al
+  enviar una versión a revisión hay que poner su número en
+  `tools/aviso-revisiones.config.json` y volver a activar la tarea (se desactiva
+  sola cuando ha avisado en las dos). Al tocarlo: Android lleva
+  `//play.google.com/…`, que las versiones viejas aceptan (empieza por «/») y el
+  router, al no poder cambiar de ruta a otro dominio, carga con
+  `location.assign` (comprobado en Chromium; el WebView lo abre fuera, en
+  Google Play). iOS anterior a la 1.2.5 sólo abre la app; desde la 1.2.5
+  `isStoreUrl` (`src/lib/store-links.ts`) abre la App Store.

@@ -47,6 +47,8 @@ interface Texts {
   newEvent: (venue: string, event: string, when: string) => { title: string; body: string };
   /** Varias fiestas del local a la vez (importación del escáner): un solo aviso. */
   newEvents: (venue: string, count: number) => { title: string; body: string };
+  /** Hay versión nueva en la tienda (`notify-update`). */
+  appUpdate: (store: 'play' | 'apple') => { title: string; body: string };
   photosPending: (count: number) => { title: string; body: string };
   /** Alguien pide ayuda dentro de una fiesta: al equipo del local y a administración. */
   sosHelp: (name: string, event: string) => { title: string; body: string };
@@ -128,6 +130,10 @@ const TEXTS: Record<Locale, Texts> = {
     raffleWinner: (event, prize, winner) => ({
       title: `Sorteo de ${event}`,
       body: `El ganador de «${prize}» ha sido ${winner}.`,
+    }),
+    appUpdate: (store) => ({
+      title: 'Hay una versión nueva de Fiestea',
+      body: `Actualízala en ${store === 'play' ? 'Google Play' : 'la App Store'} para tener lo último.`,
     }),
     newEvents: (venue, count) => ({
       title: `${venue} ha añadido varias fiestas nuevas`,
@@ -223,6 +229,10 @@ const TEXTS: Record<Locale, Texts> = {
     raffleWinner: (event, prize, winner) => ({
       title: `${event} raffle`,
       body: `The winner of «${prize}» is ${winner}.`,
+    }),
+    appUpdate: (store) => ({
+      title: 'A new version of Fiestea is out',
+      body: `Update it on ${store === 'play' ? 'Google Play' : 'the App Store'} to get the latest.`,
     }),
     newEvents: (venue, count) => ({
       title: `${venue} has added several new parties`,
@@ -321,6 +331,10 @@ const TEXTS: Record<Locale, Texts> = {
       title: `Verlosung bei ${event}`,
       body: `Gewonnen hat «${prize}»: ${winner}.`,
     }),
+    appUpdate: (store) => ({
+      title: 'Es gibt eine neue Version von Fiestea',
+      body: `Aktualisiere sie im ${store === 'play' ? 'Google Play Store' : 'App Store'}, um das Neueste zu haben.`,
+    }),
     newEvents: (venue, count) => ({
       title: `${venue} hat mehrere neue Partys hinzugefügt`,
       body: `${count} neue Partys. Tippe, um sie zu sehen.`,
@@ -417,6 +431,10 @@ const TEXTS: Record<Locale, Texts> = {
     raffleWinner: (event, prize, winner) => ({
       title: `Sorteig de ${event}`,
       body: `El guanyador de «${prize}» ha estat ${winner}.`,
+    }),
+    appUpdate: (store) => ({
+      title: 'Hi ha una versió nova de Fiestea',
+      body: `Actualitza-la a ${store === 'play' ? 'Google Play' : "l'App Store"} per tenir el més nou.`,
     }),
     newEvents: (venue, count) => ({
       title: `${venue} ha afegit diverses festes noves`,

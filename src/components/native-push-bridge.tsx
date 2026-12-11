@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAppContext } from '@/context/app-context';
 import InAppNotice, { type InAppNoticeData } from '@/components/in-app-notice';
-import { isNative } from '@/services/native';
+import { isNative, openExternal } from '@/services/native';
+import { isStoreUrl, storeHttpsUrl } from '@/lib/store-links';
 import {
   autoRegisterNativePush,
   initNativePush,
@@ -33,11 +34,17 @@ const NativePushBridge = () => {
   const latest = useRef({ navigate, pathname });
   latest.current = { navigate, pathname };
 
+  // Los avisos de versión nueva llevan la ficha de la tienda: se abre fuera.
+  const abrir = (url: string) => {
+    if (isStoreUrl(url)) void openExternal(storeHttpsUrl(url), { system: true });
+    else latest.current.navigate(url);
+  };
+
   useEffect(() => {
     if (!isNative()) return;
 
     setNativePushHandlers({
-      onOpen: (url) => latest.current.navigate(url),
+      onOpen: abrir,
       onForeground: (push) => {
         const actual = latest.current;
         if (push.url && actual.pathname === push.url) return;
@@ -57,7 +64,7 @@ const NativePushBridge = () => {
     void autoRegisterNativePush();
   }, [profileId, clubber]);
 
-  return <InAppNotice notice={aviso} onOpen={(url) => navigate(url)} onClose={(id) => setAviso((a) => (a?.id === id ? null : a))} />;
+  return <InAppNotice notice={aviso} onOpen={abrir} onClose={(id) => setAviso((a) => (a?.id === id ? null : a))} />;
 };
 
 export default NativePushBridge;

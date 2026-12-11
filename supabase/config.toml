@@ -119,6 +119,11 @@ verify_jwt = false
 [functions.notify-events]
 verify_jwt = false
 
+# La llama tools/aviso-revisiones.mjs del PC con el secreto x-push-secret
+# cuando una tienda publica la versión nueva.
+[functions.notify-update]
+verify_jwt = false
+
 # El alta ocurre antes de que exista sesion, asi que no puede exigir JWT. Se
 # protege con limite por correo y por IP (consume_anon_rate_limit).
 [functions.auth-email]

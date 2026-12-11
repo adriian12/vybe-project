@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { isNative, platform } from '@/services/native';
+import { isStoreUrl } from '@/lib/store-links';
 
 /**
  * Notificaciones dentro de la aplicación instalada.
@@ -99,7 +100,7 @@ export const initNativePush = (): Promise<void> => {
 
       await PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
         const url = action.notification.data?.url;
-        if (typeof url === 'string' && url.startsWith('/')) handlers?.onOpen(url);
+        if (typeof url === 'string' && (url.startsWith('/') || isStoreUrl(url))) handlers?.onOpen(url);
       });
 
       await PushNotifications.addListener('pushNotificationReceived', (notification) => {
@@ -110,7 +111,7 @@ export const initNativePush = (): Promise<void> => {
           image: typeof image === 'string' && image.startsWith('https://') ? image : null,
           title: notification.title ?? 'Fiestea',
           body: notification.body ?? '',
-          url: typeof url === 'string' && url.startsWith('/') ? url : null,
+          url: typeof url === 'string' && (url.startsWith('/') || isStoreUrl(url)) ? url : null,
           tag: typeof tag === 'string' ? tag : null,
         });
       });
