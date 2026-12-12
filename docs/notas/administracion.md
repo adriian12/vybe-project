@@ -198,10 +198,25 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     Microsites: `marmarela`, `copity`, `upikum-club`, `magma-club`,
     `sala-the-one1`; coordenadas fijas en `SALAS`. Upikum enlaza a
     `upikum.com/calendario/` (compra dentro de su web); las demás, a
-    `site.fourvenues.com/es/<microsite>/events/<slug>-<code>`. Tarea de
-    Windows «Fiestea - escáner Alicante» (10:40); registro en
-    `tools/escaner-alicante.log`. Para otra sala de Fourvenues: una entrada
-    más en `SALAS`.
+    `site.fourvenues.com/es/<microsite>/events/<slug>-<code>`. Lo lanza
+    `tools/escaner-pc.mjs` (tarea de Windows «Fiestea - escáneres PC», 10:40);
+    registro en `tools/escaner-alicante.log`. Para otra sala de Fourvenues:
+    una entrada más en `SALAS`.
+- **Decapolis** (Camí de Jesús 8, Palma; migración 165, 12-12-2026, fuente
+  `entradium`). Entradium da 403 a los servidores (Apache), no a un navegador:
+  `tools/escaner-entradium.mjs` abre en Playwright la página del organizador,
+  entra en cada fiesta y lee su `Event` JSON-LD (hora, cartel, precio; quita
+  «- 15 EUROS» del título). «Entradas» lleva **siempre** a la página del
+  organizador (`entradas` en `ORGANIZADORES`), lo pidió el usuario. Otra
+  discoteca de Entradium: una entrada más en `ORGANIZADORES`. Lo lanza
+  `escaner-pc.mjs`.
+- **Repetidas por sala** (migración 166): `scan_auto_import` tomaba por la
+  misma fiesta cualquiera con el mismo nombre ese día (la «NOCHEVIEJA 2026»
+  de Decapolis se enganchó a la de Banana Alcúdia). Desde la 167 (criterio
+  del usuario: casi todas las discos hacen «Nochevieja»; lo que cuenta es la
+  sala) tiene que coincidir **siempre** el nombre de la sala
+  (`scan_name_key`) y, con ubicación en las dos, estar a menos de ~1 km.
+  Fiestas con el mismo nombre en discotecas distintas no son repetidas.
 - **Escáner** (migración 114, `scan-sync`, `admin-scanner.tsx`): Eventos →
   ESCÁNER, al lado de FUNOUT. Lee Xceed (la página pública de eventos de cada
   ciudad, estado de Next en `self.__next_f`; su API pide clave) y Resident
