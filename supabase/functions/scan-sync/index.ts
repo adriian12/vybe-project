@@ -472,7 +472,7 @@ const fever = async (ciudad: string): Promise<Fila[]> => {
 const SOCIAL_API = 'https://h.ospitality.co.uk/hospitality/resources/events';
 const SOCIAL_CLIENTE = '10d9dc25-5838-44fe-8ae5-e80856badd42';
 const SOCIAL_SALA = {
-  place_name: 'Social Club Mallorca',
+  place_name: 'Social Club', // el mismo local que «Social Club» de Funout: un solo nombre
   address: 'Avinguda de Gabriel Roca, 30, 07014 Palma, Illes Balears',
   latitude: 39.5634621,
   longitude: 2.6270754,

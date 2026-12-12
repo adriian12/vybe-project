@@ -180,6 +180,11 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     panel salen en la pestaña «Mallorca» (`MALLORCA` en `admin-scanner.tsx`)
     y `scan_auto_import` les pone la región Illes Balears. No hay sala en
     Manacor. Entra con el escaneo de Palma de cada mañana.
+  En la app la sala se llama **«Social Club»** (12-12-2026, lo pidió el usuario):
+  Funout la llamaba así y el escáner «Social Club Mallorca», y salían dos fichas.
+  Las fiestas antiguas conservan `place_slug` `social-club-mallorca` (el
+  disparador no cambia enlaces ya publicados); la ficha `/sala/` agrupa por
+  `place_name`, así que sale una sola.
 - **Escáner de Alicante: discotecas que pasan solas** (migración 164,
   11-12-2026). Cada fiesta lleva la sala en `place_name`, así que cada una
   tiene su ficha `/sala/<nombre>` (`PlacePage`) sin crear negocio.

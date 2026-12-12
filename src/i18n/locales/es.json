@@ -2298,7 +2298,7 @@
             "imported_one": "{{count}} fiesta añadida a {{app}}",
             "imported_other": "{{count}} fiestas añadidas a {{app}}",
             "more": "Ver más ({{count}})",
-            "note": "Fiestas de Barcelona, Madrid y Alicante en Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) y Fever. «Repetida»: ya hay una fiesta con ese nombre esa noche. En Palma, las de Social Club Mallorca y Zar Society se añaden solas a la app. Fourvenues no se escanea: bloquea a los robots.",
+            "note": "Fiestas de Barcelona, Madrid y Alicante en Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) y Fever. «Repetida»: ya hay una fiesta con ese nombre esa noche. En Palma, las de Social Club y Zar Society se añaden solas a la app. Fourvenues no se escanea: bloquea a los robots.",
             "importing": "Añadiendo {{done}}/{{total}}"
         },
         "tickets": {

@@ -2298,7 +2298,7 @@
             "imported_one": "{{count}} party added to {{app}}",
             "imported_other": "{{count}} parties added to {{app}}",
             "more": "Show more ({{count}})",
-            "note": "Parties in Barcelona, Madrid and Alicante on Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) and Fever. “Duplicate”: there is already a party with that name that night. In Palma, Social Club Mallorca and Zar Society parties are added to the app automatically. Fourvenues is not scanned: it blocks robots.",
+            "note": "Parties in Barcelona, Madrid and Alicante on Xceed, Resident Advisor, Ticketclub (Teatro Kapital, Fabrik, Vogue…) and Fever. “Duplicate”: there is already a party with that name that night. In Palma, Social Club and Zar Society parties are added to the app automatically. Fourvenues is not scanned: it blocks robots.",
             "importing": "Adding {{done}}/{{total}}"
         },
         "tickets": {
