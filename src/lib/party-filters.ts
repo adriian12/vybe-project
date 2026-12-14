@@ -4,7 +4,12 @@ import { musicaDe } from '@/lib/music';
 /** Franjas de la fiesta, según la hora a la que empieza. */
 export type Franja = 'tardeo' | 'nocheo' | 'after';
 
-export const FRANJAS: Franja[] = ['tardeo', 'nocheo', 'after'];
+/**
+ * Las que se ofrecen en los filtros. «after» no sale: los afters no publican
+ * su ubicación, así que no hay ninguno en la app (14-12-2026). Sigue existiendo
+ * como franja para la etiqueta de la tarjeta.
+ */
+export const FRANJAS: Franja[] = ['tardeo', 'nocheo'];
 
 /**
  * ¿En qué franja cae un evento? Se mira la hora de inicio (la del móvil):
