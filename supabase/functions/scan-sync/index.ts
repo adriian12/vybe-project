@@ -30,6 +30,8 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *     Entradium. También pasan solas a la app.
  *   · **Banana Club** (Alcúdia y Cala Ratjada, migración 163): el estado de
  *     Next de su web. Entra con el escaneo de Palma y pasa sola a la app.
+ *   · **Mallorca Live Festival** (Calvià, migración 168): una fiesta por día
+ *     del festival, con su line-up. Entra con el escaneo de Palma.
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -41,7 +43,7 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana' | 'texaco';
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana' | 'texaco' | 'mlf';
 
 const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
@@ -55,11 +57,11 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
   },
   // Palma (migración 159): sólo las discotecas que venden en su propia web.
   // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
-  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana'] },
+  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana', 'mlf'] },
 };
 
 /** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
-const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana', 'texaco'];
+const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana', 'texaco', 'mlf'];
 
 interface Fila {
   source: Fuente;
@@ -875,6 +877,122 @@ const texaco = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------ Mallorca Live Festival
+/**
+ * **Mallorca Live Festival** (Calvià, migración 168): una fiesta por día del
+ * festival. De la portada (WordPress) salen las fechas y el cartel (JSON-LD
+ * `MusicFestival`) y el precio de la entrada de cada día; de `/artistas/`, el
+ * line-up de cada día («Viernes 11»). Los horarios no los publican hasta poco
+ * antes: se ponen de 17:00 a 05:00. El enlace es su web, que lleva a la compra.
+ */
+const MLF = 'https://mallorcalivefestival.com';
+const MLF_RECINTO = {
+  city: 'Calvià',
+  place_name: 'Mallorca Live Festival',
+  address: 'Es Bosq (antiguo Aquapark), 07181 Calvià, Illes Balears',
+  latitude: 39.5044724,
+  longitude: 2.5209801,
+};
+const MLF_CARTEL: string | null =
+  'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0cbOmxvu0Fu7p7shOYzVQDPIg_GdlhKmASCK7Zx3YaQ&s=10';
+const MLF_DIAS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+
+const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const entidades = (s: string) =>
+  s.replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;|&#8217;/g, '’').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ');
+/** «LA OREJA DE VAN GOGH» → «La Oreja De Van Gogh» (sólo si no hay otro nombre mejor). */
+const capitalizar = (s: string) => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+
+const mallorcaLive = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'palma') return [];
+  const pedir = async (url: string) => {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' } });
+    if (!r.ok) throw new Error(`MLF_${r.status}`);
+    return r.text();
+  };
+  const [portada, artistas] = await Promise.all([pedir(`${MLF}/`), pedir(`${MLF}/artistas/`)]);
+
+  let festival: { name?: string; startDate?: string; endDate?: string; description?: string; image?: string | string[] } | null = null;
+  for (const m of portada.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    try {
+      const j = JSON.parse(m[1]);
+      const lista = Array.isArray(j) ? j : Array.isArray(j?.['@graph']) ? j['@graph'] : [j];
+      festival = lista.find((x: { '@type'?: string }) => x?.['@type'] === 'MusicFestival') ?? festival;
+    } catch {
+      // Otro bloque que no es JSON válido: se ignora.
+    }
+  }
+  const inicio = festival?.startDate?.slice(0, 10);
+  const fin = festival?.endDate?.slice(0, 10) ?? inicio;
+  if (!festival?.name || !inicio || !fin) return [];
+  const nombre = entidades(festival.name).replace(/\s+/g, ' ').trim();
+  // El cartel lo eligió el usuario (15-12-2026); el de su JSON-LD es apaisado.
+  const imagen = MLF_CARTEL ?? texto(Array.isArray(festival.image) ? festival.image[0] : festival.image);
+
+  // El texto de la portada, línea a línea, para los precios por día.
+  const lineas = entidades(portada.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ''))
+    .replace(/<[^>]+>/g, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const precioDe = (etiqueta: RegExp) => {
+    const i = lineas.findIndex((l) => etiqueta.test(sinAcentos(l)));
+    if (i < 0) return null;
+    for (const l of lineas.slice(i + 1, i + 5)) {
+      const m = l.match(/^(\d+(?:[.,]\d+)?)\s*€$/);
+      if (m) return Number(m[1].replace(',', '.'));
+    }
+    return null;
+  };
+
+  // El line-up: «<p class="titulo">KYGO</p><p class="fecha"> Sábado 12</p>»,
+  // con el nombre bien escrito en el `alt` de la foto cuando lo hay.
+  const porDia = new Map<number, string[]>();
+  const re = /alt="([^"]*)"><\/div><div class="item-info"><p class="titulo">([^<]*)<\/p><p class="fecha">([^<]*)<\/p>/g;
+  for (const m of artistas.matchAll(re)) {
+    const dia = Number(m[3].match(/(\d{1,2})/)?.[1]);
+    if (!dia) continue;
+    const titulo = entidades(m[2]).trim();
+    const alt = entidades(m[1]).split(/ en Mallorca Live|,/)[0].trim();
+    const artista = alt && sinAcentos(alt) === sinAcentos(titulo) ? alt : capitalizar(titulo);
+    if (!porDia.has(dia)) porDia.set(dia, []);
+    porDia.get(dia)!.push(artista);
+  }
+
+  const filas: Fila[] = [];
+  const ultimo = new Date(`${fin}T12:00:00Z`);
+  for (let d = new Date(`${inicio}T12:00:00Z`); d <= ultimo; d.setUTCDate(d.getUTCDate() + 1)) {
+    const fecha = d.toISOString().slice(0, 10);
+    const diaSemana = MLF_DIAS[d.getUTCDay()];
+    const cierre = fecha === fin && /closing party/i.test(festival.description ?? '');
+    const sig = new Date(d.getTime() + 86_400_000).toISOString().slice(0, 10);
+    const empieza = deMadrid(`${fecha}T17:00:00`);
+    if (!empieza) continue;
+    const etiqueta = diaSemana === 'sabado' ? 'Sábado' : diaSemana[0].toUpperCase() + diaSemana.slice(1);
+    filas.push({
+      source: 'mlf',
+      source_id: fecha,
+      city: MLF_RECINTO.city,
+      title: `${nombre} · ${cierre ? 'Closing Party' : etiqueta}`,
+      start_at: empieza,
+      end_at: deMadrid(`${sig}T05:00:00`),
+      place_name: MLF_RECINTO.place_name,
+      address: MLF_RECINTO.address,
+      latitude: MLF_RECINTO.latitude,
+      longitude: MLF_RECINTO.longitude,
+      image_url: imagen,
+      ticket_url: `${MLF}/`,
+      genres: [],
+      lineup: porDia.get(d.getUTCDate()) ?? [],
+      price: cierre ? precioDe(/^general\s*.\s*closing party$/) : precioDe(new RegExp(`^entrada ${diaSemana}$`)),
+      min_age: null,
+      synced_at: ahora(),
+      description: texto(festival.description ? entidades(festival.description) : null),
+    });
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -1024,7 +1142,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana], ['texaco', texaco]] as const;
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana], ['texaco', texaco], ['mlf', mallorcaLive]] as const;
     const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
     for (const [fuente, leer] of lectores) {
       if (!fuentes.includes(fuente)) continue;

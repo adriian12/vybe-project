@@ -180,6 +180,19 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     panel salen en la pestaña «Mallorca» (`MALLORCA` en `admin-scanner.tsx`)
     y `scan_auto_import` les pone la región Illes Balears. No hay sala en
     Manacor. Entra con el escaneo de Palma de cada mañana.
+  - **Mallorca Live Festival** (migración 168, 15-12-2026, fuente `mlf`):
+    una fiesta por día del festival (`source_id` = la fecha), tipo de lugar
+    «aire_libre» (`place_type` no admite «festival»), localidad Calvià
+    (pestaña «Mallorca»). Fechas, nombre, cartel
+    y descripción salen del JSON-LD `MusicFestival` de la portada; el precio,
+    de la línea «Entrada Viernes/Sábado» o «General • Closing Party» (el
+    último día es la Closing Party si la descripción la nombra); el line-up,
+    de `/artistas/` (columna «fecha», «Viernes 11»; el nombre bien escrito
+    viene del `alt` de la foto, si no se capitaliza). No publican horarios:
+    17:00–05:00 fijo. Recinto fijo en `MLF_RECINTO` (coordenadas de «Recinte
+    Es Jardí» en OSM). Cartel fijo en `MLF_CARTEL` (lo eligió el usuario; vacío
+    = el del JSON-LD). Enlace: su portada, nunca Vivaticket. Al cambiar de
+    edición (2028) entran solas las fechas nuevas.
   En la app la sala se llama **«Social Club»** (12-12-2026, lo pidió el usuario):
   Funout la llamaba así y el escáner «Social Club Mallorca», y salían dos fichas.
   Las fiestas antiguas conservan `place_slug` `social-club-mallorca` (el
