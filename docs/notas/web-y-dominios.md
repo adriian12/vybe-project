@@ -58,3 +58,23 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
 ## Versión nueva con la página abierta
 
 Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no existen y caía en «Algo ha ido mal». `src/lib/stale-build.ts` recarga la página sola (evento `vite:preloadError` y `ErrorBoundary`), como mucho una vez por minuto.
+
+## Páginas de Nochevieja para Google (16-12-2026)
+
+- `fiestea.es/nochevieja` (índice con el número de fiestas por ciudad) y
+  `/nochevieja/{madrid,barcelona,mallorca,alicante}`: HTML pintado en una
+  función de Vercel (`api/fiestas.ts`, reglas en `vercel.json` antes de la de
+  `index.html`), porque Google apenas lee la SPA. Datos de
+  `get_public_region_events` (migración 169, `anon`, por región y como mucho
+  8 días de ventana, sin las de pruebas). Ventana: 31-12 15:00 → 1-1 10:00;
+  el año cambia solo el 1 de enero a mediodía. Caché de una hora en la CDN.
+- Cada fiesta lleva su `Event` en JSON-LD (lista `ItemList`) y enlaza a su
+  ficha pública de `app.fiestea.es`. Los botones de Google Play llevan
+  `referrer=utm_source=fiestea_web&utm_campaign=nochevieja` (se ve en Play
+  Console → Adquisición). Están en `public/sitemap.xml` y en el pie de la
+  landing («Fiestas de Nochevieja»).
+- Para otra ciudad: añadirla a `CIUDADES` de `api/fiestas.ts` (con su región
+  tal como la guarda `events.region`) y al sitemap. Para otras fechas (fin de
+  semana, San Juan…), la misma función con otra ventana.
+- Tras publicar: en Search Console, pedir que indexe `/nochevieja` y las
+  cuatro ciudades.

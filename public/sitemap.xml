@@ -10,4 +10,9 @@
   <url><loc>https://fiestea.es/legal/negocios</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
   <url><loc>https://fiestea.es/legal/soporte</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
   <url><loc>https://fiestea.es/legal/eliminar-cuenta</loc><changefreq>monthly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://fiestea.es/nochevieja</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://fiestea.es/nochevieja/madrid</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://fiestea.es/nochevieja/barcelona</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://fiestea.es/nochevieja/mallorca</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
+  <url><loc>https://fiestea.es/nochevieja/alicante</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
 </urlset>

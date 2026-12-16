@@ -33,6 +33,14 @@
       "destination": "/api/share-event?place=:place&slug=:slug"
     },
     {
+      "source": "/nochevieja",
+      "destination": "/api/fiestas"
+    },
+    {
+      "source": "/nochevieja/:ciudad",
+      "destination": "/api/fiestas?ciudad=:ciudad"
+    },
+    {
       "source": "/((?!.well-known/|api/).*)",
       "destination": "/index.html"
     }

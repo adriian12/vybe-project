@@ -3329,7 +3329,8 @@
             "rights": "© {{year}} Fiestea. Tots els drets reservats.",
             "cookies": "Galetes",
             "notice": "Avís legal",
-            "allLegal": "Tots els textos legals"
+            "allLegal": "Tots els textos legals",
+            "newYear": "Festes de Cap d’Any"
         },
         "download": {
             "googlePlay": "Google Play",
