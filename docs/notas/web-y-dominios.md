@@ -78,3 +78,22 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
   semana, San Juan…), la misma función con otra ventana.
 - Tras publicar: en Search Console, pedir que indexe `/nochevieja` y las
   cuatro ciudades.
+
+## Firewall de Vercel contra robots (16-12-2026)
+
+- Proyecto `fiestea` (plan Hobby). Activados por la API (`vercel api
+  /v1/security/firewall/config --method PATCH`; el MCP de Vercel no tiene
+  permiso de firewall): **Bot Protection = challenge** (los navegadores pasan
+  sin notarlo; `curl`, Python, Scrapy o un navegador sin JavaScript reciben
+  429) y **AI Bots = deny** (GPTBot y compañía, 403). Los robots verificados
+  (Googlebot, Bingbot, vistas previas de WhatsApp/Facebook/Telegram) no se
+  frenan. Estado: `vercel firewall status --project fiestea`.
+- Si un servicio legítimo deja de funcionar (un robot de vistas previas, una
+  integración), mirar `vercel firewall traffic` y añadir una regla de bypass.
+- Esto protege fiestea.es y app.fiestea.es (Vercel), **no** la API de
+  Supabase. `get_public_region_events` exige la cabecera `x-fiestea-seo` con
+  la clave `seo_pages_key` del Vault (migración 170), que en Vercel es
+  `SEO_PAGES_KEY` (sensible, sólo producción; para cambiarla, las dos a la
+  vez). Pero la tabla
+  `events` la sigue pudiendo leer cualquier sesión, también la anónima del modo
+  explorador.

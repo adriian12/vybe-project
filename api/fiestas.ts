@@ -12,6 +12,8 @@ import { APP_URL, SUPABASE_URL } from './_share.js';
 declare const process: { env: Record<string, string | undefined> };
 
 const ANON_KEY = process.env.VITE_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY ?? '';
+// Sin ella `get_public_region_events` no responde (migración 170); está en el Vault de Supabase (`seo_pages_key`).
+const SEO_KEY = process.env.SEO_PAGES_KEY ?? '';
 const WEB = 'https://fiestea.es';
 const MADRID = 'Europe/Madrid';
 // La ficha de Google Play guarda de dónde viene la descarga (Play Console → Adquisición).
@@ -62,12 +64,12 @@ const ventana = (anio: number) => ({
 });
 
 const cargar = async (region: string, anio: number): Promise<Fiesta[]> => {
-  if (!SUPABASE_URL || !ANON_KEY) return [];
+  if (!SUPABASE_URL || !ANON_KEY || !SEO_KEY) return [];
   const { desde, hasta } = ventana(anio);
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_region_events`, {
       method: 'POST',
-      headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json' },
+      headers: { apikey: ANON_KEY, Authorization: `Bearer ${ANON_KEY}`, 'Content-Type': 'application/json', 'x-fiestea-seo': SEO_KEY },
       body: JSON.stringify({ p_region: region, p_from: desde, p_to: hasta }),
       signal: AbortSignal.timeout(6000),
     });
