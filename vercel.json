@@ -33,6 +33,26 @@
       "destination": "/api/share-event?place=:place&slug=:slug"
     },
     {
+      "source": "/fiesta/:place/:slug",
+      "destination": "/api/seo?tipo=fiesta&place=:place&slug=:slug"
+    },
+    {
+      "source": "/discoteca/:sala",
+      "destination": "/api/seo?tipo=discoteca&sala=:sala"
+    },
+    {
+      "source": "/fiestas",
+      "destination": "/api/seo"
+    },
+    {
+      "source": "/fiestas/:ciudad",
+      "destination": "/api/seo?ciudad=:ciudad"
+    },
+    {
+      "source": "/sitemap-fiestas.xml",
+      "destination": "/api/seo?tipo=sitemap"
+    },
+    {
       "source": "/nochevieja",
       "destination": "/api/fiestas"
     },

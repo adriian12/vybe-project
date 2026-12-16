@@ -670,6 +670,7 @@ const LandingPage = () => {
                 { href: '#como-funciona', label: t('landing.nav.how') },
                 { href: '#preguntas', label: t('landing.nav.faq') },
                 // Páginas para Google (`api/fiestas.ts`): la portada las enlaza para que las encuentre.
+                { href: '/fiestas', label: t('landing.footer.parties') },
                 { href: '/nochevieja', label: t('landing.footer.newYear') },
               ],
             },

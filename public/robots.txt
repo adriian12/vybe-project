@@ -69,3 +69,4 @@ Disallow: /matches
 Disallow: /profile
 
 Sitemap: https://fiestea.es/sitemap.xml
+Sitemap: https://fiestea.es/sitemap-fiestas.xml

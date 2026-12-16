@@ -79,6 +79,30 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
 - Tras publicar: en Search Console, pedir que indexe `/nochevieja` y las
   cuatro ciudades.
 
+## Fiestas, discotecas y ciudades para Google (16-12-2026)
+
+- `app.fiestea.es` va con `noindex` (es la app), así que ninguna fiesta suelta
+  podía salir en Google. Ahora `api/seo.ts` pinta en el servidor, en
+  `fiestea.es`:
+  - `/fiesta/<place_slug>/<slug>`: la fiesta, con su `Event` en JSON-LD
+    (lugar con dirección y coordenadas, precio, line-up, cartel), botón de
+    entradas (`booking_url`) y «Ver en la app». Si ya pasó, lo dice; a los dos
+    días lleva `noindex`. Si no existe, 404.
+  - `/discoteca/<sala>`: sus fiestas de los próximos 120 días (`NightClub` en
+    JSON-LD). `<sala>` es `fiestea_slug(place_name)`, **no** `place_slug`
+    (que no cambia nunca y una sala renombrada tiene los dos). Sin fiestas, 404.
+  - `/fiestas` y `/fiestas/<ciudad>`: las de los próximos 7 días, por día.
+  - `/sitemap-fiestas.xml`: todo lo anterior de ayer a 120 días (~1.200 URLs),
+    declarado en `robots.txt` y enviado a Search Console.
+- Datos: migración 171 (`get_public_event_page`, `get_public_place_page`,
+  `get_public_sitemap_events`), con la misma clave `x-fiestea-seo` que las de
+  Nochevieja (`fiestea_seo_ok()`). Plantilla y estilos comunes en
+  `api/_pagina.ts`; las de Nochevieja ahora enlazan a `/fiesta/…`.
+- Search Console: propiedad de dominio `sc-domain:fiestea.es` (TXT en el DNS
+  de Vercel). La cuenta de servicio `fiestea@fiestea-509713` (la de
+  `firma-google\`) es usuario completo; el MCP `google-search-console` de
+  `D:\Webs\Fiestea\.mcp.json` la usa. Nunca la de Deep Rock.
+
 ## Firewall de Vercel contra robots (16-12-2026)
 
 - Proyecto `fiestea` (plan Hobby). Activados por la API (`vercel api
