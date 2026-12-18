@@ -32,6 +32,10 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
  *     Next de su web. Entra con el escaneo de Palma y pasa sola a la app.
  *   · **Mallorca Live Festival** (Calvià, migración 168): una fiesta por día
  *     del festival, con su line-up. Entra con el escaneo de Palma.
+ *   · **Fabrik** (Humanes de Madrid, migración 171): la API pública de su
+ *     web. Entra con el escaneo de Madrid y pasa sola a la app.
+ *   · **BCM Mallorca** (Magaluf, migración 173): su agenda y el JSON-LD de
+ *     cada ficha. Entra con el escaneo de Palma y pasa sola a la app.
  *
  * Fourvenues no se lee: su web y su API están protegidas contra robots
  * (Cloudflare, límite de peticiones y API con clave).
@@ -43,11 +47,11 @@ import { adminClient, getUser } from '../_shared/supabase.ts';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36';
 const PHOTON = 'https://photon.komoot.io/api/';
 
-type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana' | 'texaco' | 'mlf';
+type Fuente = 'xceed' | 'ra' | 'ticketclub' | 'fever' | 'social' | 'moli' | 'banana' | 'texaco' | 'mlf' | 'fabrik' | 'bcm';
 
 const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias: string[]; fuentes?: Fuente[] }> = {
   barcelona: { nombre: 'Barcelona', ra: 20, bbox: '1.90,41.25,2.35,41.55', alias: ['barcelona'] },
-  madrid: { nombre: 'Madrid', ra: 41, bbox: '-3.90,40.25,-3.50,40.60', alias: ['madrid'] },
+  madrid: { nombre: 'Madrid', ra: 41, bbox: '-3.90,40.25,-3.50,40.60', alias: ['madrid'], fuentes: ['xceed', 'ra', 'ticketclub', 'fever', 'fabrik'] },
   // Alicante (migración 164): las de siempre y Texaco, que vende en su web. Las
   // discotecas de Fourvenues (Marmarela, Copity, Upikum, Magma, The One) las lee
   // el PC: `tools/escaner-alicante.mjs`.
@@ -57,11 +61,11 @@ const CIUDADES: Record<string, { nombre: string; ra: number; bbox: string; alias
   },
   // Palma (migración 159): sólo las discotecas que venden en su propia web.
   // Zar Society (Fourvenues) la lee el PC: `tools/escaner-zar.mjs`.
-  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana', 'mlf'] },
+  palma: { nombre: 'Palma', ra: 0, bbox: '2.45,39.45,2.85,39.70', alias: ['palma', 'mallorca'], fuentes: ['social', 'moli', 'banana', 'mlf', 'bcm'] },
 };
 
 /** Fuentes cuyas fiestas pasan solas a la app, sin elegirlas en el panel. */
-const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana', 'texaco', 'mlf'];
+const AUTOMATICAS = ['social', 'fourvenues', 'moli', 'banana', 'texaco', 'mlf', 'fabrik', 'bcm'];
 
 interface Fila {
   source: Fuente;
@@ -993,6 +997,215 @@ const mallorcaLive = async (ciudad: string): Promise<Fila[]> => {
   return filas;
 };
 
+// ------------------------------------------------------------------ Fabrik
+/**
+ * **Fabrik** (Humanes de Madrid, migración 171): la API pública de su web
+ * (`/api/fabrik/events/index.php?published=1&upcoming=1`), con título,
+ * fecha, hora, cartel, enlace de Ticketclub y artistas (`billing`); el
+ * precio «desde» y las horas de acceso salen de `precios.php?id=`. Muchas ya
+ * llegan por Ticketclub o RA: `scan_auto_import` no las repite (mismo día,
+ * mismo nombre y misma sala).
+ */
+const FABRIK = 'https://fabrikmadrid.com/api/fabrik/events';
+const FABRIK_SALA = {
+  city: 'Madrid',
+  place_name: 'Fabrik',
+  address: 'Avenida de la Industria, 82, Humanes de Madrid, 28970',
+  latitude: 40.2654556,
+  longitude: -3.8404861,
+};
+
+interface EventoFabrik {
+  id: number;
+  date: string;
+  time: string | null;
+  title: string;
+  slug: string;
+  ticket_link: string | null;
+  image: string | null;
+  description: string | null;
+  billing: string | null;
+  is_published?: boolean;
+}
+
+/** «domingo 20/12 a las 06:00» → fecha y hora de Madrid, con el año del evento. */
+const accesoFabrik = (txt: unknown, base: string): string | null => {
+  const m = typeof txt === 'string' ? txt.match(/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/) : null;
+  if (!m) return null;
+  let anio = Number(base.slice(0, 4));
+  if (Number(m[2]) < Number(base.slice(5, 7))) anio++; // 31/12 → 01/01
+  const p = (n: string) => n.padStart(2, '0');
+  return deMadrid(`${anio}-${p(m[2])}-${p(m[1])}T${p(m[3])}:${m[4]}:00`);
+};
+
+const fabrik = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'madrid') return [];
+  const pedir = async (url: string) => {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (!r.ok) throw new Error(`FABRIK_${r.status}`);
+    return r.json();
+  };
+  const lista = (await pedir(`${FABRIK}/index.php?published=1&upcoming=1&limit=100`)) as { data?: EventoFabrik[] };
+  const eventos = (lista.data ?? []).filter((e) => e.is_published !== false && /^\d{4}-\d{2}-\d{2}$/.test(e.date ?? ''));
+  const precios = await Promise.all(
+    eventos.map((e) =>
+      pedir(`${FABRIK}/precios.php?id=${e.id}`)
+        .then((j) => (j as { data?: { precio_desde?: number; entradas?: { acceso_desde?: string; acceso_hasta?: string }[] } }).data ?? null)
+        .catch(() => null),
+    ),
+  );
+
+  const filas: Fila[] = [];
+  eventos.forEach((e, i) => {
+    const p = precios[i];
+    const hm = (e.time ?? '').match(/(\d{1,2}):(\d{2})/);
+    // Sin hora, de 23:00; las de madrugada («00:30» del 31) son de esa noche.
+    let fecha = e.date;
+    const hora = hm ? `${hm[1].padStart(2, '0')}:${hm[2]}` : '23:00';
+    if (Number(hora.slice(0, 2)) < 6) fecha = new Date(new Date(`${e.date}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+    const empieza = accesoFabrik(p?.entradas?.[0]?.acceso_desde, e.date) ?? deMadrid(`${fecha}T${hora}:00`);
+    if (!empieza) return;
+    const finAcceso = accesoFabrik(p?.entradas?.[0]?.acceso_hasta, e.date);
+    const fin = finAcceso && finAcceso > empieza ? finAcceso : new Date(new Date(empieza).getTime() + 8 * 3_600_000).toISOString();
+    const artistas = (e.billing ?? '')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && l !== '--' && l.length <= 80)
+      .slice(0, 60);
+    filas.push({
+      source: 'fabrik',
+      source_id: String(e.id),
+      city: FABRIK_SALA.city,
+      title: entidades(e.title).replace(/\s+/g, ' ').trim(),
+      start_at: empieza,
+      end_at: fin,
+      place_name: FABRIK_SALA.place_name,
+      address: FABRIK_SALA.address,
+      latitude: FABRIK_SALA.latitude,
+      longitude: FABRIK_SALA.longitude,
+      image_url: texto(e.image),
+      ticket_url: texto(e.ticket_link) && e.ticket_link !== '--' ? e.ticket_link! : `https://fabrikmadrid.com/eventos/${e.slug}`,
+      genres: [],
+      lineup: artistas,
+      price: typeof p?.precio_desde === 'number' ? p.precio_desde : null,
+      min_age: 18,
+      synced_at: ahora(),
+      description: texto(e.description),
+    });
+  });
+  return filas;
+};
+
+// --------------------------------------------------------------------- BCM
+/**
+ * **BCM Mallorca** (Magaluf, migración 173): la agenda de su web
+ * (`/api/tickets/load-more?offset=`, tandas de 9 tarjetas en HTML) y, de
+ * cada ficha, el JSON-LD `MusicEvent` (hora de inicio y fin, precio «desde»,
+ * enlace de Fourvenues y artistas). Las que ya trajo Funout con otro nombre
+ * no se repiten: `scan_auto_import` da por hecha una de BCM ese día.
+ */
+const BCM = 'https://bcmmallorca.com';
+const BCM_SALA = {
+  city: 'Magaluf',
+  place_name: 'BCM',
+  address: "Avinguda de l'Olivera, 12, 07181 Magaluf, Calvià, Mallorca",
+  latitude: 39.5138835,
+  longitude: 2.5331762,
+};
+const BCM_DIA = /^(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo)\s*\|\s*(\d{1,2}\/\d{1,2})$/i;
+
+const bcm = async (ciudad: string): Promise<Fila[]> => {
+  if (ciudad !== 'palma') return [];
+  const pedir = async (url: string) => {
+    const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'es-ES,es;q=0.9' } });
+    if (!r.ok) throw new Error(`BCM_${r.status}`);
+    return r;
+  };
+
+  // 1 · La agenda: enlace, fecha y título de cada tarjeta.
+  const tarjetas: { slug: string; fecha: string; titulo: string; img: string | null }[] = [];
+  for (let offset = 0, vueltas = 0; vueltas < 40; vueltas++) {
+    const j = (await (await pedir(`${BCM}/api/tickets/load-more?offset=${offset}&is_titos=false&lang=es`)).json()) as {
+      html?: string;
+      hasMore?: boolean;
+      newOffset?: number;
+    };
+    const re = /href="https:\/\/bcmmallorca\.com\/es\/tickets\/([^"]+)"[^>]*data-ticket-card[\s\S]*?data-date="([\d-]+)"[\s\S]*?<img alt="([^"]*)"[^>]*src="([^"]*)"[\s\S]*?<h2[^>]*>([\s\S]*?)<\/h2>/g;
+    for (const m of (j.html ?? '').matchAll(re)) {
+      tarjetas.push({ slug: m[1], fecha: m[2], titulo: entidades(m[5]).replace(/\s+/g, ' ').trim() || entidades(m[3]), img: texto(m[4]) });
+    }
+    if (!j.hasMore || typeof j.newOffset !== 'number' || j.newOffset <= offset) break;
+    offset = j.newOffset;
+  }
+  const hoy = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const proximas = [...new Map(tarjetas.filter((t) => t.fecha >= hoy).map((t) => [t.slug, t])).values()];
+
+  // 2 · La ficha de cada una, de 6 en 6.
+  const filas: Fila[] = [];
+  const ficha = async (t: (typeof proximas)[number]) => {
+    const html = await (await pedir(`${BCM}/es/tickets/${t.slug}`)).text();
+    let ev: {
+      name?: string; startDate?: string; endDate?: string;
+      offers?: { lowPrice?: string | number; url?: string } | { lowPrice?: string | number; url?: string }[];
+      performer?: { name?: string } | { name?: string }[];
+    } | null = null;
+    for (const m of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+      try {
+        const j = JSON.parse(m[1]);
+        const lista = Array.isArray(j) ? j : Array.isArray(j?.['@graph']) ? j['@graph'] : [j];
+        ev = lista.find((x: { '@type'?: string }) => x?.['@type'] === 'MusicEvent') ?? ev;
+      } catch {
+        // Bloque que no es JSON válido.
+      }
+    }
+    const empieza = ev?.startDate ? new Date(ev.startDate).toISOString() : deMadrid(`${t.fecha}T23:00:00`);
+    if (!empieza) return;
+    const oferta = Array.isArray(ev?.offers) ? ev?.offers[0] : ev?.offers;
+    const fourvenues = html.match(/https:\/\/(?:site|www)\.fourvenues\.com\/es\/bcm-mallorca\/events\/[^"'\s<]+/)?.[0] ?? null;
+    const lineas = entidades(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, ''))
+      .replace(/<[^>]+>/g, '\n')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    const iFecha = lineas.findIndex((l) => /^[A-ZÁÉÍÓÚ]+, \d{1,2} DE [A-ZÁÉÍÓÚ]+ \d{4}$/.test(l));
+    const iVip = lineas.lastIndexOf('Mesas vips', iFecha);
+    const descripcion = iFecha > 0 && iVip >= 0 ? lineas.slice(iVip + 1, iFecha).join('\n') : null;
+    const iEdad = lineas.indexOf('+18', iFecha);
+    const estilo = iEdad > 0 ? lineas[iEdad + 3] : null;
+    const generos = estilo && !/privacidad/i.test(estilo) ? estilo.split(/\s*·\s*|\s+-\s+/).map((g) => g.trim()).filter((g) => g && g.length < 30) : [];
+    const artistas = (Array.isArray(ev?.performer) ? ev.performer : ev?.performer ? [ev.performer] : [])
+      .map((p) => texto(p?.name))
+      .filter((n): n is string => Boolean(n) && !/resident/i.test(n!));
+    const dia = t.titulo.match(BCM_DIA);
+    const titulo = dia ? `${dia[1][0].toUpperCase()}${dia[1].slice(1).toLowerCase()} ${dia[2]} en BCM` : t.titulo;
+    const og = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? null;
+    filas.push({
+      source: 'bcm',
+      source_id: t.slug,
+      city: BCM_SALA.city,
+      title: titulo,
+      start_at: empieza,
+      end_at: ev?.endDate ? new Date(ev.endDate).toISOString() : null,
+      place_name: BCM_SALA.place_name,
+      address: BCM_SALA.address,
+      latitude: BCM_SALA.latitude,
+      longitude: BCM_SALA.longitude,
+      image_url: texto(og) ?? t.img,
+      ticket_url: fourvenues ?? `${BCM}/es/tickets/${t.slug}`,
+      genres: generos,
+      lineup: artistas,
+      price: oferta?.lowPrice !== undefined && Number.isFinite(Number(oferta.lowPrice)) ? Number(oferta.lowPrice) : null,
+      min_age: 18,
+      synced_at: ahora(),
+      description: texto(descripcion),
+    });
+  };
+  for (let i = 0; i < proximas.length; i += 6) {
+    await Promise.all(proximas.slice(i, i + 6).map((t) => ficha(t).catch((e) => console.error('bcm', t.slug, String(e)))));
+  }
+  return filas;
+};
+
 // ------------------------------------------------------------- ubicaciones
 /** A qué distancia de la ciudad se acepta una sala: RA cuenta la provincia. */
 const RADIO_CIUDAD_KM = 120;
@@ -1142,7 +1355,7 @@ serve(async (req: Request): Promise<Response> => {
   for (const ciudad of ciudades) {
     resumen[ciudad] = {};
     const filas: Fila[] = [];
-    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana], ['texaco', texaco], ['mlf', mallorcaLive]] as const;
+    const lectores = [['xceed', xceed], ['ra', residentAdvisor], ['ticketclub', ticketclub], ['fever', fever], ['social', social], ['moli', moli], ['banana', banana], ['texaco', texaco], ['mlf', mallorcaLive], ['fabrik', fabrik], ['bcm', bcm]] as const;
     const fuentes = CIUDADES[ciudad].fuentes ?? ['xceed', 'ra', 'ticketclub', 'fever'];
     for (const [fuente, leer] of lectores) {
       if (!fuentes.includes(fuente)) continue;

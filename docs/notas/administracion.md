@@ -193,6 +193,25 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     Es Jardí» en OSM). Cartel fijo en `MLF_CARTEL` (lo eligió el usuario; vacío
     = el del JSON-LD). Enlace: su portada, nunca Vivaticket. Al cambiar de
     edición (2028) entran solas las fechas nuevas.
+  - **BCM Mallorca** (migración 173, 18-12-2026, fuente `bcm`, localidad
+    Magaluf): la agenda sale de `/api/tickets/load-more?offset=` (tandas de 9
+    tarjetas en HTML, `hasMore`/`newOffset`; ~115 fiestas hasta octubre) y de
+    cada ficha el JSON-LD `MusicEvent` (horas, `offers.lowPrice`, artistas).
+    La compra: el enlace de Fourvenues de la ficha si lo hay; si no, la ficha.
+    Títulos genéricos «VIERNES | 14/05» → «Viernes 14/05 en BCM». En la app la
+    sala es **«BCM»** (como la trae Funout). `scan_name_key('BCM')` es nulo, así
+    que `scan_auto_import` da por hecha una de BCM si ya hay otra ese día en
+    BCM **de otra web** (Funout pone otros nombres: «Nochevieja RESET BCM»);
+    entre las suyas no, porque los miércoles hay dos (sala grande y «Ben
+    Hemsley · Basement»).
+- **Fabrik en el escáner de Madrid** (migración 172, 18-12-2026, fuente
+  `fabrik`, automática): API pública de su web,
+  `fabrikmadrid.com/api/fabrik/events/index.php?published=1&upcoming=1`
+  (título, fecha, hora, cartel, enlace de Ticketclub, artistas en `billing`) y
+  `precios.php?id=` (precio «desde» y horas de acceso, que dan el fin). La
+  mayoría ya llegaban por Ticketclub o RA y no se repiten (mismo día, nombre y
+  sala «Fabrik»). Madrid no tiene cron: entra al escanear Madrid en el panel
+  (o `trigger_scan_sync(ARRAY['madrid'])`).
   En la app la sala se llama **«Social Club»** (12-12-2026, lo pidió el usuario):
   Funout la llamaba así y el escáner «Social Club Mallorca», y salían dos fichas.
   Las fiestas antiguas conservan `place_slug` `social-club-mallorca` (el

@@ -16,9 +16,9 @@ const TANDA = 40;
 /** Con más fiestas que esto, un solo aviso a los seguidores en vez de uno por fiesta. */
 const AVISO_UNICO = 3;
 // Mallorca (migraciones 159, 160, 163 y 168): Social Club, Zar, Es Molí, Banana
-// Club (Alcúdia y Cala Ratjada) y Mallorca Live Festival (Calvià), que pasan solas a la app.
+// Club (Alcúdia y Cala Ratjada), Mallorca Live Festival (Calvià) y BCM (Magaluf, 173), que pasan solas a la app.
 const CIUDADES = ['Barcelona', 'Madrid', 'Alicante', 'Mallorca'] as const;
-const MALLORCA = ['Palma', 'Alcúdia', 'Cala Ratjada', 'Calvià'];
+const MALLORCA = ['Palma', 'Alcúdia', 'Cala Ratjada', 'Calvià', 'Magaluf'];
 const FUENTE: Record<ScannedEvent['source'], string> = {
   xceed: 'Xceed',
   ra: 'Resident Advisor',
@@ -29,6 +29,8 @@ const FUENTE: Record<ScannedEvent['source'], string> = {
   moli: "Es Molí d'es Comte",
   banana: 'Banana Club',
   mlf: 'Mallorca Live Festival',
+  fabrik: 'Fabrik',
+  bcm: 'BCM Mallorca',
 };
 
 const idDe = (grupo: ScannedEvent[]) => grupo.map((e) => e.id).sort().join('|');
