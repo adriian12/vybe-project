@@ -121,7 +121,8 @@ const AdminScanner = ({ onImported }: { onImported?: () => void }) => {
       .map((g) => ({ ids: g.map((e) => e.id), ticket: enlace[idDe(g)] ?? g[0].id }));
     // Por tandas: cientos de fiestas en una sola llamada pasaban del tope de
     // 8 s de la base de datos. Con más de AVISO_UNICO, ningún aviso por fiesta:
-    // uno solo al final («Fiestea ha añadido varias fiestas nuevas»).
+    // uno solo al final («Fiestea ha añadido varias fiestas nuevas»). Desde la
+    // migración 174 el servidor no lo manda: va en el aviso de los lunes.
     const enBloque = elegidos.length > AVISO_UNICO;
     setImportando(true);
     setProgreso({ hechas: 0, total: elegidos.length });

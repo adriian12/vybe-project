@@ -67,6 +67,23 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
   encendidos; Recuento, % hombres y mujeres y Lista apagados; sellos
   encendidos y peticiones de canciones apagadas. En las de Fiestea
   (`platform_events_swipe_off`), Entrar y Flechazo sólo si tienen ubicación.
+- **Un aviso a la semana** (migración 174, 18-12-2026, lo pidió el usuario):
+  las fiestas de Fiestea (local de la casa: escáner, Funout, NAS y las del
+  panel) entran al momento pero **no avisan**. `push_on_event_published` salta
+  las de `is_platform`, `scan_auto_import` ya no manda `EVENTS_BULK` y
+  `admin_announce_new_events` no hace nada. El cron `fiestea-aviso-semanal`
+  (lunes 12:00 de Madrid) llama a `weekly_new_events_notice()`: cuenta las del
+  local de la casa creadas desde el último aviso (`new_events_notices`) que no
+  han pasado y manda un solo «N fiestas nuevas» (abre «Recién añadidas», 7
+  días). Las de los negocios siguen avisando a sus seguidores al momento.
+- **Escáneres con navegador en la NAS** (18-12-2026): Zar, las discotecas de
+  Fourvenues de Alicante y Entradium ya no corren en el PC (tarea «Fiestea -
+  escáner Zar» desactivada). Contenedor `fiestea-escaneres` (imagen de
+  Playwright 1.62) en `Z:\fiestea\escaneres`, fuente en
+  `D:\Webs\Fiestea\tools\nas-escaneres\` + `tools\escaner-*.mjs` (al
+  cambiarlos, copiarlos a la NAS). `escaneres.mjs` los lanza cada día a las
+  10:30, con el `.env` de `avisos` (token de Supabase y Telegram), y avisa por
+  Telegram si alguno falla. Registro en `escaneres/logs/`.
 - **Escáner rápido y un solo aviso** (migración 119):
   - `admin_list_scanned` tardaba 10,7 s (más que el tope de 8 s de
     `authenticated`: «no hay resultados»); ahora cruza claves precalculadas y
