@@ -137,9 +137,11 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
   429) y **AI Bots = deny** (GPTBot y compañía, 403). Los robots verificados
   (Googlebot, Bingbot) no se frenan. **Las vistas previas de WhatsApp sí**: las
   pide el móvil de quien comparte, no un servidor de Meta, así que Vercel no
-  puede verificarlo y le da 429 (visto el 23-12-2026). Hace falta una regla de
-  bypass para `/event/`, `/api/share-`, `/og-image.png`,
-  `/fiesta`, `/discoteca`, `/tardeo` y `/nochevieja`, sólo para los agentes de vista previa. Estado: `vercel firewall status --project fiestea`.
+  puede verificarlo y le da 429 (visto el 23-12-2026). Lo arregla la
+  regla «Vistas previas de enlaces» (bypass): sólo en `/event/`, `/fiesta/`,
+  `/fiestas`, `/discoteca/`, `/tardeo`, `/nochevieja`, `/api/share-*` y
+  `/og-image.png`, y sólo para agentes de vista previa. Si se añade una ruta
+  pública que se comparta o un robot nuevo, hay que ponerlo también ahí. Estado: `vercel firewall status --project fiestea`.
 - Si un servicio legítimo deja de funcionar (un robot de vistas previas, una
   integración), mirar `vercel firewall traffic` y añadir una regla de bypass.
 - Esto protege fiestea.es y app.fiestea.es (Vercel), **no** la API de
