@@ -77,6 +77,9 @@
     <!-- Loader de la copa (src/components/glass-loader.tsx usa estas clases). -->
     <style>
       html { background: #111114; }
+      .boot-links { position: fixed; left: 0; right: 0; bottom: 12px; padding: 0 16px; text-align: center; font: 11px/1.6 system-ui, sans-serif; color: #55555c; }
+      .boot-links a { color: #6b6b73; text-decoration: none; }
+      .sin-enlaces .boot-links { display: none; }
       .fl { display: inline-flex; }
       .fl-boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
       .fl-glass { fill: none; stroke: #f8d000; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -93,7 +96,13 @@
     </style>
   </head>
   <body>
-    <div id="root"><div class="fl fl-boot" role="status" aria-label="Cargando"><svg width="48" height="56" viewBox="0 0 48 56" aria-hidden="true"><defs><clipPath id="fl-bowl-boot"><path d="M6 6H42L24 28Z"/></clipPath></defs><g clip-path="url(#fl-bowl-boot)"><rect class="fl-liquid" x="0" y="6" width="48" height="23"/></g><path class="fl-glass" d="M6 6H42L24 28ZM24 28V49M15 50H33"/></svg></div></div>
+    <!-- Los enlaces de arranque sólo en la web pública (no en la app ni en app.fiestea.es). -->
+    <script>if (location.hostname !== 'fiestea.es') document.documentElement.classList.add('sin-enlaces');</script>
+    <div id="root"><div class="fl fl-boot" role="status" aria-label="Cargando"><svg width="48" height="56" viewBox="0 0 48 56" aria-hidden="true"><defs><clipPath id="fl-bowl-boot"><path d="M6 6H42L24 28Z"/></clipPath></defs><g clip-path="url(#fl-bowl-boot)"><rect class="fl-liquid" x="0" y="6" width="48" height="23"/></g><path class="fl-glass" d="M6 6H42L24 28ZM24 28V49M15 50H33"/></svg></div>
+      <!-- Los mismos enlaces que el pie de la landing, en HTML: así Google llega a las páginas de fiestas sin ejecutar el JavaScript. React lo sustituye al arrancar. -->
+      <nav class="boot-links" aria-label="Fiestas por ciudad">
+        <a href="/fiestas">Fiestas esta semana</a> · <a href="/fiestas/madrid">Fiestas en Madrid</a> · <a href="/fiestas/barcelona">Fiestas en Barcelona</a> · <a href="/fiestas/mallorca">Fiestas en Mallorca</a> · <a href="/fiestas/alicante">Fiestas en Alicante</a> · <a href="/tardeo">Tardeos</a> · <a href="/tardeo/madrid">Tardeo en Madrid</a> · <a href="/tardeo/mallorca">Tardeo en Palma</a> · <a href="/nochevieja">Nochevieja 2026</a> · <a href="/nochevieja/madrid">Nochevieja en Madrid</a> · <a href="/nochevieja/barcelona">Nochevieja en Barcelona</a> · <a href="/nochevieja/mallorca">Nochevieja en Mallorca</a> · <a href="/nochevieja/alicante">Nochevieja en Alicante</a> · <a href="/legal">Legal</a>
+      </nav></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

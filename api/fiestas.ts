@@ -1,4 +1,4 @@
-import { CIUDADES, MADRID, WEB, botones, cabecerasHtml, eventoLd, escapar, pagina, precioMinimo, rpc, tarjeta } from './_pagina.js';
+import { CIUDADES, MADRID, WEB, botones, cabecerasHtml, eventoLd, escapar, imagenCompartir, pagina, precioMinimo, rpc, tarjeta } from './_pagina.js';
 import type { Ciudad, FiestaBase } from './_pagina.js';
 
 /**
@@ -42,16 +42,16 @@ const paginaCiudad = async (clave: string, c: Ciudad) => {
   const fiestas = await cargar(c.region, anio);
   const url = `${WEB}/nochevieja/${clave}`;
   const desde = precioMinimo(fiestas);
-  const titulo = `Fiestas de Nochevieja ${anio} en ${c.en}: discotecas, precios y entradas · Fiestea`;
+  const titulo = `Fiestas de Nochevieja ${anio} en ${c.en}: precios y entradas · Fiestea`;
   const descripcion = fiestas.length
-    ? `${fiestas.length} fiestas de Nochevieja ${anio} en ${c.en}${desde ? `, desde ${desde}` : ''}: discotecas, horarios, carteles y entradas. Compáralas todas en una sola app.`
+    ? `${fiestas.length} fiestas y cotillones de Nochevieja ${anio} en ${c.en}${desde ? `, desde ${desde}` : ''}: discotecas, horarios y entradas para fin de año, en una sola app.`
     : `Las fiestas de Nochevieja ${anio} en ${c.en}: discotecas, horarios y entradas en cuanto se publican.`;
   const cuerpo = `<main>
 <p class="meta">Nochevieja ${anio} · ${escapar(c.nombre)}</p>
 <h1>Fiestas de Nochevieja en <em>${escapar(c.en)}</em></h1>
 <p class="intro">${
     fiestas.length
-      ? `${fiestas.length} fiestas para despedir ${anio} en ${escapar(c.en)}${desde ? `, desde ${desde}` : ''}. Toca una para ver el cartel, el horario y dónde comprar la entrada.`
+      ? `${fiestas.length} fiestas y cotillones para despedir ${anio} en ${escapar(c.alias ?? c.en)}${desde ? `, desde ${desde}` : ''}: discotecas, cenas con fiesta y fiestas de fin de año. Toca una para ver el cartel, el horario y dónde comprar la entrada.`
       : `Todavía no hay fiestas publicadas para esta noche en ${escapar(c.en)}. Baja la app y te avisamos en cuanto salgan.`
   }</p>
 ${botones(CAMPANA)}
@@ -78,7 +78,7 @@ ${fiestas.length ? `<ul class="lista">${fiestas.map((f) => tarjeta(f)).join('')}
       itemListElement: fiestas.map((f, i) => ({ '@type': 'ListItem', position: i + 1, item: eventoLd(f) })),
     });
   }
-  const imagen = fiestas.find((f) => f.poster_url?.startsWith('https://'))?.poster_url ?? undefined;
+  const imagen = imagenCompartir(fiestas);
   return pagina({ titulo, descripcion, url, cuerpo, jsonLd, imagen, campana: CAMPANA });
 };
 
@@ -87,7 +87,7 @@ const paginaIndice = async () => {
   const cuentas = await Promise.all(Object.values(CIUDADES).map((c) => cargar(c.region, anio).then((f) => f.length)));
   const total = cuentas.reduce((a, b) => a + b, 0);
   const url = `${WEB}/nochevieja`;
-  const titulo = `Fiestas de Nochevieja ${anio} en Madrid, Barcelona, Mallorca y Alicante · Fiestea`;
+  const titulo = `Fiestas de Nochevieja ${anio}: Madrid, Barcelona, Mallorca y Alicante`;
   const descripcion = `${total ? `${total} fiestas` : 'Las fiestas'} de Nochevieja ${anio} en Madrid, Barcelona, Mallorca y Alicante: discotecas, horarios, precios y entradas en una sola app.`;
   const cuerpo = `<main>
 <p class="meta">Nochevieja ${anio}</p>

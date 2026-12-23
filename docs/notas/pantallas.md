@@ -44,8 +44,10 @@ Notas de trabajo de Fiestea (antes en `CLAUDE.md`). Se leen cuando la tarea toca
     - Los AVIF de Funout (AV1 de perfil 1 a 10 bits) no los abre el libaom de
       `sharp`: van por dav1d (`@jsquash/avif`, WebAssembly). El `.wasm` se
       incluye a mano (`functions.includeFiles`).
-    - Sólo se descargan carteles de `funout.es`, `images.unsplash.com` y
-      nuestro Storage. Si no hay cartel o falla, sale `og-image.png`.
+    - Sólo se descargan carteles de los sitios de `HOSTS` (nuestro Storage,
+      Funout y las webs de los escáneres). Si no hay cartel, el sitio no está
+      o falla, sale `og-image.png`. **Escáner nuevo → añade el dominio de sus
+      carteles**; los que faltan salen en los logs («sitio no permitido»).
   - **Los datos:** salen de `get_event_share`, que puede llamar `anon`, con
     la clave anónima (`VITE_SUPABASE_*` del proyecto de Vercel).
   - **Robot nuevo:** si un robot no sale en la lista de `vercel.json`, se

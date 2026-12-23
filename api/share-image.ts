@@ -20,7 +20,30 @@ const ANCHO = 1200;
 const ALTO = 630;
 const MAX_BYTES = 15 * 1024 * 1024;
 
-const HOSTS = ['funout.es', 'images.unsplash.com', SUPABASE_URL ? new URL(SUPABASE_URL).host : ''].filter(Boolean);
+/**
+ * De dónde salen los carteles: nuestro almacenamiento, Funout y las webs de los
+ * escáneres. Al añadir un escáner que deje el cartel en su web, añade aquí su
+ * dominio o la fiesta se compartirá con la imagen genérica. De CloudFront, cada
+ * distribución por su nombre: el dominio es de cualquiera.
+ */
+const HOSTS = [
+  SUPABASE_URL ? new URL(SUPABASE_URL).host : '',
+  'funout.es',
+  'images.unsplash.com',
+  'images.ra.co',
+  'bcmmallorca.com',
+  'fabrikmadrid.com',
+  'fourvenues.com',
+  'images.xceed.me',
+  'applications-media.feverup.com',
+  'res.cloudinary.com',
+  'bananaclub.es',
+  'd13l0yc367a20a.cloudfront.net',
+  'd2il8hfach02z9.cloudfront.net',
+  'i0.wp.com',
+  'encrypted-tbn0.gstatic.com',
+  'cdninstagram.com',
+].filter(Boolean);
 
 const permitido = (raw: string): URL | null => {
   try {
@@ -60,7 +83,10 @@ export async function GET(request: Request): Promise<Response> {
   const id = eventIdOf(request);
   const ev = id ? await loadEventShare(id) : null;
   const url = ev?.poster_url ? permitido(ev.poster_url) : null;
-  if (!url) return porDefecto();
+  if (!url) {
+    if (ev?.poster_url) console.warn('share-image: cartel de un sitio no permitido', id);
+    return porDefecto();
+  }
 
   try {
     // Funout rechaza los agentes de navegador que llegan desde un servidor.

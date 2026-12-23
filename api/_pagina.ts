@@ -1,4 +1,4 @@
-import { APP_URL, SUPABASE_URL } from './_share.js';
+import { APP_URL, SUPABASE_URL, posterVersion } from './_share.js';
 
 /**
  * Común a las páginas para Google que se pintan en el servidor
@@ -25,12 +25,14 @@ export interface Ciudad {
   region: string;
   /** Cómo se busca: «… en Madrid», «… en Mallorca». */
   en: string;
+  /** Otro nombre con el que también se busca («Palma de Mallorca»), para los textos. */
+  alias?: string;
 }
 
 export const CIUDADES: Record<string, Ciudad> = {
   madrid: { nombre: 'Madrid', region: 'Comunidad de Madrid', en: 'Madrid' },
   barcelona: { nombre: 'Barcelona', region: 'Cataluña', en: 'Barcelona' },
-  mallorca: { nombre: 'Mallorca', region: 'Illes Balears', en: 'Mallorca' },
+  mallorca: { nombre: 'Mallorca', region: 'Illes Balears', en: 'Mallorca', alias: 'Palma de Mallorca' },
   alicante: { nombre: 'Alicante', region: 'Comunitat Valenciana', en: 'Alicante' },
 };
 
@@ -39,6 +41,39 @@ export const ciudadDeRegion = (region: string | null | undefined): [string, Ciud
 
 export const escapar = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Corta un texto en la última palabra entera que quepa (Google trunca títulos a ~60-70 caracteres). */
+export const recortar = (s: string, max: number) => {
+  const t = s.replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max - 1);
+  const espacio = corte.lastIndexOf(' ');
+  return `${(espacio > max * 0.5 ? corte.slice(0, espacio) : corte).replace(/[\s,;:·\-–—+&(]+$/, '')}…`;
+};
+
+/** El nombre de la sala sin la dirección que algunas webs le pegan («TBA - Studio Stereo, close to pl. Catalunya, 08007…»). */
+export const salaCorta = (s: string) => {
+  const t = s.replace(/\s+/g, ' ').trim();
+  return t.length > 28 && t.includes(',') ? t.slice(0, t.indexOf(',')).trim() : t;
+};
+
+/** Si la ciudad ya está en el nombre («Noxe Barcelona»), no la repite. */
+export const conCiudad = (nombre: string, ciudad: string | null | undefined) =>
+  ciudad && !nombre.toLowerCase().includes(ciudad.toLowerCase()) ? `${nombre}, ${ciudad}` : nombre;
+
+/** Une frases hasta llenar la descripción (Google enseña ~155 caracteres). */
+export const frases = (partes: string[], max = 158) => {
+  let out = '';
+  for (const p of partes.filter(Boolean)) {
+    const siguiente = out ? `${out} ${p}` : p;
+    if (siguiente.length > max) {
+      if (!out) out = recortar(p, max);
+      break;
+    }
+    out = siguiente;
+  }
+  return out;
+};
 
 /** Llama a una consulta pública de Supabase; si algo falla, `null`. */
 export const rpc = async <T>(nombre: string, cuerpo: Record<string, unknown>): Promise<T | null> => {
@@ -154,6 +189,15 @@ export const botones = (campana: string) => `<div class="cta">
   <a class="btn" href="${APPLE}" rel="nofollow">Descargar en App Store</a>
 </div>`;
 
+/**
+ * El cartel de la primera fiesta que tenga, para la vista previa al compartir:
+ * pasa por `share-image` porque WhatsApp no enseña los AVIF ni los muy pesados.
+ */
+export const imagenCompartir = (fiestas: Pick<FiestaBase, 'id' | 'poster_url'>[]): string | undefined => {
+  const f = fiestas.find((x) => x.poster_url?.startsWith('https://'));
+  return f?.poster_url ? `${WEB}/api/share-image?id=${f.id}&v=${posterVersion(f.poster_url)}` : undefined;
+};
+
 export const pagina = (o: {
   titulo: string;
   descripcion: string;
@@ -202,7 +246,7 @@ ${o.cuerpo}
 </section>
 <footer>
   <p>Los datos de cada fiesta los publica su organizador; compruébalos en su web antes de ir.</p>
-  <p><a href="${WEB}/">Fiestea</a> · <a href="${WEB}/fiestas">Fiestas por ciudad</a> · <a href="${WEB}/nochevieja">Nochevieja</a> · <a href="${WEB}/legal/privacidad">Privacidad</a> · <a href="${WEB}/legal/aviso-legal">Aviso legal</a></p>
+  <p><a href="${WEB}/">Fiestea</a> · <a href="${WEB}/fiestas">Fiestas por ciudad</a> · <a href="${WEB}/tardeo">Tardeos</a> · <a href="${WEB}/nochevieja">Nochevieja</a> · <a href="${WEB}/legal/privacidad">Privacidad</a> · <a href="${WEB}/legal/aviso-legal">Aviso legal</a></p>
 </footer>
 </div>
 </body>
@@ -244,7 +288,10 @@ export const eventoLd = (
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     url,
     ...(f.poster_url ? { image: [f.poster_url] } : {}),
-    ...(f.description ? { description: f.description.slice(0, 500) } : {}),
+    // Google la recomienda: si el organizador no puso texto, una frase con lo básico.
+    description: f.description
+      ? f.description.slice(0, 500)
+      : `${f.name}${f.place_name ? ` en ${f.place_name}` : ''}${f.city && f.city !== f.place_name ? `, ${f.city}` : ''}.${artistas.length ? ` Con ${artistas.slice(0, 5).join(', ')}.` : ''} Cartel, horario y entradas en Fiestea.`,
     location: {
       '@type': 'Place',
       name: f.place_name ?? f.city ?? '',

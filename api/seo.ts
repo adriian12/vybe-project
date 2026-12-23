@@ -8,13 +8,18 @@ import {
   ciudadDeRegion,
   dia,
   enlaceApp,
+  conCiudad,
   escapar,
   euros,
+  frases,
   eventoLd,
   hora,
+  imagenCompartir,
   pagina,
   precioMinimo,
+  recortar,
   rpc,
+  salaCorta,
   tarjeta,
 } from './_pagina.js';
 import type { FiestaBase } from './_pagina.js';
@@ -27,6 +32,8 @@ import type { FiestaBase } from './_pagina.js';
  *   /fiesta/<place_slug>/<slug>  una fiesta, con su `Event` en JSON-LD
  *   /discoteca/<sala>            las próximas fiestas de una sala
  *   /fiestas, /fiestas/<ciudad>  las de los próximos 7 días por ciudad
+ *   /fiestas/<ciudad>/hoy, /fiestas/<ciudad>/fin-de-semana, /tardeo, /tardeo/<ciudad>
+ *                                la misma lista filtrada (lo que más se busca)
  *   /sitemap-fiestas.xml         todo lo anterior, de ayer a 120 días
  *
  * Datos: migración 171 (y `get_public_region_events`, 170), con la clave
@@ -107,16 +114,18 @@ const paginaFiesta = async (placeSlug: string, slug: string): Promise<Response> 
   const artistas = (f.lineup ?? []).map((a) => a?.name?.trim()).filter((a): a is string => !!a);
   const lugar = [f.place_name, f.city && f.city !== f.place_name ? f.city : null].filter(Boolean).join(', ');
 
-  const titulo = `${f.name} · ${sala}${f.city && f.city !== sala ? `, ${f.city}` : ''} · ${new Date(f.start_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: MADRID })} · Fiestea`;
-  const descripcion = [
-    `${f.name} en ${lugar || sala}, el ${cuando}.`,
+  // Título de 70 caracteres como mucho: el nombre de la fiesta se recorta para que quepan la sala y el día.
+  const fecha = new Date(f.start_date).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: MADRID });
+  const salaT = salaCorta(sala);
+  let colaT = ` · ${conCiudad(salaT, f.city)} · ${fecha} · Fiestea`;
+  if (colaT.length > 46) colaT = ` · ${recortar(salaT, 30)} · ${fecha} · Fiestea`;
+  const titulo = `${recortar(f.name, Math.max(24, 70 - colaT.length))}${colaT}`;
+  const descripcion = frases([
+    `${recortar(f.name, 70)} en ${conCiudad(salaCorta(f.place_name ?? sala), f.city)}, el ${cuando}.`,
     precio ? (precio === 'Gratis' ? 'Entrada gratis.' : `Entradas desde ${precio}.`) : '',
-    artistas.length ? `Con ${artistas.slice(0, 4).join(', ')}.` : '',
-    'Cartel, horario y entradas en Fiestea.',
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .slice(0, 300);
+    artistas.length ? `Con ${artistas.slice(0, 3).join(', ')}.` : '',
+    'Cartel y entradas en Fiestea.',
+  ]);
 
   const items: [string, string][] = [['Fiestea', `${WEB}/`]];
   if (ciudad) items.push([`Fiestas en ${ciudad[1].en}`, `${WEB}/fiestas/${ciudad[0]}`]);
@@ -163,7 +172,7 @@ ${f.sala_slug && f.place_name ? `<p class="meta"><a href="/discoteca/${escapar(f
 </main>`;
 
   const jsonLd: unknown[] = [migas(items), { '@context': 'https://schema.org', ...eventoLd(f) }];
-  const imagen = f.poster_url?.startsWith('https://') ? f.poster_url : undefined;
+  const imagen = imagenCompartir([f]);
   // Las que pasaron hace más de dos días ya no tienen que salir en Google.
   const noindex = fin < Date.now() - 48 * HORAS;
   return new Response(pagina({ titulo, descripcion, url, cuerpo, jsonLd, imagen, campana: CAMPANA, noindex }), {
@@ -183,8 +192,14 @@ const paginaSala = async (sala: string): Promise<Response> => {
   const ciudad = ciudadDeRegion(f0.region);
   const donde = f0.city ?? ciudad?.[1].en ?? '';
   const desde = precioMinimo(fiestas);
-  const titulo = `${nombre}${donde && donde !== nombre ? ` (${donde})` : ''}: próximas fiestas, horarios y entradas · Fiestea`;
-  const descripcion = `${fiestas.length} ${fiestas.length === 1 ? 'fiesta próxima' : 'próximas fiestas'} en ${nombre}${donde && donde !== nombre ? `, ${donde}` : ''}${desde ? `, desde ${desde}` : ''}: carteles, horarios, precios y entradas.`;
+  const nombreT = conCiudad(salaCorta(nombre), donde);
+  const titulo =
+    `${nombreT}: próximas fiestas y entradas · Fiestea`.length <= 70
+      ? `${nombreT}: próximas fiestas y entradas · Fiestea`
+      : `${recortar(salaCorta(nombre), 38)}: fiestas y entradas · Fiestea`;
+  const descripcion = frases([
+    `${fiestas.length} ${fiestas.length === 1 ? 'fiesta próxima' : 'próximas fiestas'} en ${conCiudad(salaCorta(nombre), donde)}${desde ? `, desde ${desde}` : ''}: carteles, horarios, precios y entradas.`,
+  ]);
   const items: [string, string][] = [['Fiestea', `${WEB}/`]];
   if (ciudad) items.push([`Fiestas en ${ciudad[1].en}`, `${WEB}/fiestas/${ciudad[0]}`]);
   items.push([nombre, url]);
@@ -215,7 +230,7 @@ ${botones(CAMPANA)}
     ...(f0.latitude != null && f0.longitude != null ? { geo: { '@type': 'GeoCoordinates', latitude: f0.latitude, longitude: f0.longitude } } : {}),
     event: fiestas.slice(0, 30).map((f) => eventoLd(f)),
   };
-  const imagen = fiestas.find((f) => f.poster_url?.startsWith('https://'))?.poster_url ?? undefined;
+  const imagen = imagenCompartir(fiestas);
   return new Response(pagina({ titulo, descripcion, url, cuerpo, jsonLd: [migas(items), lugar], imagen, campana: CAMPANA }), {
     headers: cabecerasHtml,
   });
@@ -236,42 +251,129 @@ const cargarCiudad = async (region: string): Promise<FiestaBase[]> => {
   );
 };
 
-const pestanas = (actual: string | null) =>
+const pestanas = (actual: string | null, vista: Vista = 'semana') =>
   `<nav class="tabs" aria-label="Ciudades">${Object.entries(CIUDADES)
-    .map(([clave, c]) => `<a href="/fiestas/${clave}"${clave === actual ? ' aria-current="page"' : ''}>${escapar(c.nombre)}</a>`)
+    .map(([clave, c]) => `<a href="${rutaVista(clave, vista)}"${clave === actual ? ' aria-current="page"' : ''}>${escapar(c.nombre)}</a>`)
     .join('')}</nav>`;
 
-const paginaCiudad = async (clave: string): Promise<Response> => {
+// Las vistas de cada ciudad: lo que la gente busca («fiestas hoy madrid»,
+// «fiestas este fin de semana barcelona», «tardeo palma»).
+type Vista = 'semana' | 'hoy' | 'fin-de-semana' | 'tardeo';
+const VISTAS: Vista[] = ['semana', 'hoy', 'fin-de-semana', 'tardeo'];
+const NOMBRE_VISTA: Record<Vista, string> = { semana: 'Esta semana', hoy: 'Hoy', 'fin-de-semana': 'Fin de semana', tardeo: 'Tardeo' };
+const rutaVista = (clave: string, v: Vista) =>
+  v === 'semana' ? `/fiestas/${clave}` : v === 'tardeo' ? `/tardeo/${clave}` : `/fiestas/${clave}/${v}`;
+
+const diaMadrid = (d: string | number | Date) => new Date(d).toLocaleDateString('sv-SE', { timeZone: MADRID });
+const horaMadrid = (d: string) => Number(new Intl.DateTimeFormat('es-ES', { hour: 'numeric', hourCycle: 'h23', timeZone: MADRID }).format(new Date(d)));
+
+/** Tardeo, como en la app (`lib/party-filters`): empieza por la tarde (aquí desde las 14:00) o se llama así. */
+const esTardeo = (f: FiestaBase) => {
+  const h = horaMadrid(f.start_date);
+  return (h >= 14 && h < 23) || /tardeo|afterwork|after ?work|vermut|brunch/i.test(f.name);
+};
+
+/** Los días del próximo fin de semana (o del que está en curso): viernes, sábado y domingo. */
+const diasFinde = () => {
+  const hoy = new Date(`${diaMadrid(Date.now())}T12:00:00Z`);
+  const dow = hoy.getUTCDay(); // 0 domingo … 6 sábado
+  const aViernes = dow === 0 ? -2 : dow === 6 ? -1 : 5 - dow;
+  return [0, 1, 2].map((i) => new Date(hoy.getTime() + (aViernes + i) * 24 * HORAS).toISOString().slice(0, 10));
+};
+
+const filtrarVista = (fiestas: FiestaBase[], v: Vista) => {
+  if (v === 'hoy') {
+    const hoy = diaMadrid(Date.now());
+    // Las de hoy y las que siguen en marcha (empezaron anoche y aún no han cerrado).
+    return fiestas.filter((f) => diaMadrid(f.start_date) === hoy || new Date(f.start_date).getTime() < Date.now());
+  }
+  if (v === 'fin-de-semana') {
+    const dias = new Set(diasFinde());
+    return fiestas.filter((f) => dias.has(diaMadrid(f.start_date)));
+  }
+  if (v === 'tardeo') return fiestas.filter(esTardeo);
+  return fiestas;
+};
+
+const textosVista = (v: Vista, c: (typeof CIUDADES)[string], n: number, desde: string | null) => {
+  const donde = c.en;
+  const tambien = c.alias ? ` (${c.alias} y alrededores)` : '';
+  const precio = desde ? `, desde ${desde}` : '';
+  switch (v) {
+    case 'hoy': {
+      const hoy = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: MADRID });
+      return {
+        titulo: `Fiestas hoy en ${donde}: discotecas y planes de esta noche · Fiestea`,
+        h1: `Fiestas <em>hoy</em> en ${escapar(donde)}`,
+        descripcion: n
+          ? `${n} fiestas hoy, ${hoy}, en ${donde}${precio}: discotecas, tardeos y qué hacer esta noche, con horarios y entradas.`
+          : `Qué fiestas hay hoy en ${donde}: discotecas, tardeos y planes para esta noche, con horarios y entradas.`,
+        intro: n
+          ? `${n} fiestas hoy, ${escapar(hoy)}, en ${escapar(donde)}${tambien}${precio}. Lo que hay esta tarde y esta noche, con su cartel, su horario y dónde comprar la entrada.`
+          : `Hoy todavía no hay fiestas publicadas en ${escapar(donde)}. Mira las de <a href="${rutaVista(Object.keys(CIUDADES).find((k) => CIUDADES[k] === c)!, 'fin-de-semana')}">este fin de semana</a>.`,
+      };
+    }
+    case 'fin-de-semana':
+      return {
+        titulo: `Fiestas este fin de semana en ${donde}: viernes a domingo · Fiestea`,
+        h1: `Fiestas este <em>fin de semana</em> en ${escapar(donde)}`,
+        descripcion: `${n ? `${n} fiestas` : 'Las fiestas'} de este fin de semana en ${donde}${precio}: discotecas y tardeos del viernes, el sábado y el domingo, con horarios y entradas.`,
+        intro: n
+          ? `${n} fiestas del viernes al domingo en ${escapar(donde)}${tambien}${precio}. Toca una para ver el cartel, el horario y la entrada.`
+          : `Aún no hay fiestas publicadas para este fin de semana en ${escapar(donde)}. Vuelve pronto.`,
+      };
+    case 'tardeo':
+      return {
+        titulo: `Tardeo en ${c.alias ?? donde}: tardeos de hoy y del finde · Fiestea`,
+        h1: `Tardeo en <em>${escapar(donde)}</em>`,
+        descripcion: `${n ? `${n} tardeos` : 'Los tardeos'} en ${donde} los próximos días${precio}: fiestas de tarde, afterworks y vermuts del viernes, sábado y domingo, con horario y entradas.`,
+        intro: n
+          ? `${n} tardeos en ${escapar(donde)}${tambien} los próximos 7 días${precio}: las fiestas que empiezan por la tarde, para salir sin acabar a las seis. Muchos son gratis.`
+          : `Ahora mismo no hay tardeos publicados en ${escapar(donde)}. Baja la app y te avisamos en cuanto salgan.`,
+      };
+    default:
+      return {
+        titulo: `Fiestas en ${donde} esta semana: discotecas y tardeos · Fiestea`,
+        h1: `Fiestas en <em>${escapar(donde)}</em> esta semana`,
+        descripcion: n
+          ? `${n} fiestas en ${donde} los próximos 7 días${precio}: discotecas, tardeos, horarios, carteles y entradas en una sola app.`
+          : `Las fiestas de ${donde}: discotecas, tardeos, horarios y entradas en cuanto se publican.`,
+        intro: n
+          ? `${n} fiestas en ${escapar(donde)}${tambien} los próximos 7 días${precio}. Toca una para ver el cartel, el horario y dónde comprar la entrada.`
+          : `Todavía no hay fiestas publicadas esta semana en ${escapar(donde)}. Baja la app y te avisamos en cuanto salgan.`,
+      };
+  }
+};
+
+const paginaCiudad = async (clave: string, vista: Vista = 'semana'): Promise<Response> => {
   const c = CIUDADES[clave];
-  if (!c) return Response.redirect(`${WEB}/fiestas`, 301);
-  const fiestas = await cargarCiudad(c.region);
-  const url = `${WEB}/fiestas/${clave}`;
+  if (!c) return Response.redirect(`${WEB}${vista === 'tardeo' ? '/tardeo' : '/fiestas'}`, 301);
+  const fiestas = filtrarVista(await cargarCiudad(c.region), vista);
+  const url = `${WEB}${rutaVista(clave, vista)}`;
   const desde = precioMinimo(fiestas);
-  const titulo = `Fiestas en ${c.en} esta semana: discotecas, tardeos y entradas · Fiestea`;
-  const descripcion = fiestas.length
-    ? `${fiestas.length} fiestas en ${c.en} los próximos 7 días${desde ? `, desde ${desde}` : ''}: discotecas, tardeos, horarios, carteles y entradas en una sola app.`
-    : `Las fiestas de ${c.en}: discotecas, tardeos, horarios y entradas en cuanto se publican.`;
+  const tx = textosVista(vista, c, fiestas.length, desde);
   // Agrupadas por día.
   const porDia = new Map<string, FiestaBase[]>();
   for (const f of fiestas) {
     const d = dia(f.start_date);
     porDia.set(d, [...(porDia.get(d) ?? []), f]);
   }
-  const items: [string, string][] = [
-    ['Fiestea', `${WEB}/`],
-    ['Fiestas', `${WEB}/fiestas`],
-    [c.nombre, url],
-  ];
+  const items: [string, string][] = [['Fiestea', `${WEB}/`]];
+  if (vista === 'tardeo') items.push(['Tardeo', `${WEB}/tardeo`], [c.nombre, url]);
+  else {
+    items.push(['Fiestas', `${WEB}/fiestas`], [c.nombre, `${WEB}/fiestas/${clave}`]);
+    if (vista !== 'semana') items.push([NOMBRE_VISTA[vista], url]);
+  }
+  const vistas = `<nav class="tabs" aria-label="Cuándo">${VISTAS.map(
+    (v) => `<a href="${rutaVista(clave, v)}"${v === vista ? ' aria-current="page"' : ''}>${NOMBRE_VISTA[v]}</a>`,
+  ).join('')}</nav>`;
   const cuerpo = `<main>
 ${migasHtml(items)}
-<h1>Fiestas en <em>${escapar(c.en)}</em> esta semana</h1>
-<p class="intro">${
-    fiestas.length
-      ? `${fiestas.length} fiestas en ${escapar(c.en)} los próximos 7 días${desde ? `, desde ${desde}` : ''}. Toca una para ver el cartel, el horario y dónde comprar la entrada.`
-      : `Todavía no hay fiestas publicadas esta semana en ${escapar(c.en)}. Baja la app y te avisamos en cuanto salgan.`
-  }</p>
+<h1>${tx.h1}</h1>
+<p class="intro">${tx.intro}</p>
 ${botones(CAMPANA)}
-${pestanas(clave)}
+${vistas}
+${pestanas(clave, vista)}
 ${
     fiestas.length
       ? [...porDia.entries()]
@@ -279,18 +381,43 @@ ${
           .join('\n')
       : '<p class="vacio">Aún no hay fiestas publicadas. Vuelve pronto.</p>'
   }
+<p class="meta" style="margin-top:20px"><a href="/nochevieja/${clave}">Fiestas de Nochevieja en ${escapar(c.en)}</a></p>
 </main>`;
   const jsonLd: unknown[] = [migas(items)];
   if (fiestas.length) {
     jsonLd.push({
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: `Fiestas en ${c.en} esta semana`,
+      name: tx.h1.replace(/<[^>]+>/g, ''),
       itemListElement: fiestas.slice(0, 100).map((f, i) => ({ '@type': 'ListItem', position: i + 1, url: tarjetaUrl(f) })),
     });
   }
-  const imagen = fiestas.find((f) => f.poster_url?.startsWith('https://'))?.poster_url ?? undefined;
-  return new Response(pagina({ titulo, descripcion, url, cuerpo, jsonLd, imagen, campana: CAMPANA }), { headers: cabecerasHtml });
+  const imagen = imagenCompartir(fiestas);
+  return new Response(pagina({ titulo: tx.titulo, descripcion: tx.descripcion, url, cuerpo, jsonLd, imagen, campana: CAMPANA }), { headers: cabecerasHtml });
+};
+
+/** /tardeo: los tardeos de cada ciudad. */
+const paginaTardeos = async (): Promise<Response> => {
+  const cuentas = await Promise.all(Object.values(CIUDADES).map((c) => cargarCiudad(c.region).then((f) => f.filter(esTardeo).length)));
+  const url = `${WEB}/tardeo`;
+  const total = cuentas.reduce((a, b) => a + b, 0);
+  const titulo = 'Tardeos esta semana: Madrid, Barcelona, Mallorca y Alicante · Fiestea';
+  const descripcion = `${total ? `${total} tardeos` : 'Los tardeos'} de los próximos 7 días en Madrid, Barcelona, Palma de Mallorca y Alicante: fiestas de tarde, afterworks y vermuts, con horario y entradas.`;
+  const items: [string, string][] = [
+    ['Fiestea', `${WEB}/`],
+    ['Tardeo', url],
+  ];
+  const cuerpo = `<main>
+${migasHtml(items)}
+<h1>¿Dónde ir de <em>tardeo</em>?</h1>
+<p class="intro">Las fiestas que empiezan por la tarde en cada ciudad, con su cartel, su horario y su precio. Elige ciudad:</p>
+<ul class="ciudades">${Object.entries(CIUDADES)
+    .map(([clave, c], i) => `<li><a href="/tardeo/${clave}">Tardeo en ${escapar(c.nombre)}<span>${cuentas[i] ? `${cuentas[i]} tardeos` : 'Próximamente'}</span></a></li>`)
+    .join('')}</ul>
+<p class="meta"><a href="/fiestas">Todas las fiestas de esta semana</a></p>
+${botones(CAMPANA)}
+</main>`;
+  return new Response(pagina({ titulo, descripcion, url, cuerpo, jsonLd: [migas(items)], campana: CAMPANA }), { headers: cabecerasHtml });
 };
 
 const tarjetaUrl = (f: FiestaBase) => (f.place_slug && f.slug ? `${WEB}/fiesta/${f.place_slug}/${f.slug}` : `${APP_URL}/event/${f.id}`);
@@ -299,7 +426,7 @@ const paginaIndice = async (): Promise<Response> => {
   const cuentas = await Promise.all(Object.values(CIUDADES).map((c) => cargarCiudad(c.region).then((f) => f.length)));
   const url = `${WEB}/fiestas`;
   const total = cuentas.reduce((a, b) => a + b, 0);
-  const titulo = 'Fiestas esta semana en Madrid, Barcelona, Mallorca y Alicante · Fiestea';
+  const titulo = 'Fiestas esta semana: Madrid, Barcelona, Mallorca y Alicante · Fiestea';
   const descripcion = `${total ? `${total} fiestas` : 'Las fiestas'} de los próximos 7 días en Madrid, Barcelona, Mallorca y Alicante: discotecas, tardeos, horarios, precios y entradas.`;
   const items: [string, string][] = [
     ['Fiestea', `${WEB}/`],
@@ -312,7 +439,7 @@ ${migasHtml(items)}
 <ul class="ciudades">${Object.entries(CIUDADES)
     .map(([clave, c], i) => `<li><a href="/fiestas/${clave}">${escapar(c.nombre)}<span>${cuentas[i] ? `${cuentas[i]} fiestas` : 'Próximamente'}</span></a></li>`)
     .join('')}</ul>
-<p class="meta"><a href="/nochevieja">Fiestas de Nochevieja</a></p>
+<p class="meta"><a href="/tardeo">Tardeos</a> · <a href="/nochevieja">Fiestas de Nochevieja</a></p>
 ${botones(CAMPANA)}
 </main>`;
   return new Response(pagina({ titulo, descripcion, url, cuerpo, jsonLd: [migas(items)], campana: CAMPANA }), { headers: cabecerasHtml });
@@ -324,7 +451,8 @@ const sitemap = async (): Promise<Response> => {
   const hoy = new Date().toISOString().slice(0, 10);
   const urls: { loc: string; lastmod: string }[] = [
     { loc: `${WEB}/fiestas`, lastmod: hoy },
-    ...Object.keys(CIUDADES).map((c) => ({ loc: `${WEB}/fiestas/${c}`, lastmod: hoy })),
+    { loc: `${WEB}/tardeo`, lastmod: hoy },
+    ...Object.keys(CIUDADES).flatMap((c) => VISTAS.map((v) => ({ loc: `${WEB}${rutaVista(c, v)}`, lastmod: hoy }))),
   ];
   const salas = new Map<string, string>();
   for (const f of filas) {
@@ -360,5 +488,8 @@ export async function GET(request: Request): Promise<Response> {
     return paginaSala(sala);
   }
   const ciudad = limpio('ciudad');
-  return ciudad ? paginaCiudad(ciudad) : paginaIndice();
+  const vista = limpio('vista');
+  if (vista && !(VISTAS as string[]).includes(vista)) return Response.redirect(`${WEB}/fiestas/${ciudad}`, 301);
+  if (!ciudad) return vista === 'tardeo' ? paginaTardeos() : paginaIndice();
+  return paginaCiudad(ciudad, (vista || 'semana') as Vista);
 }

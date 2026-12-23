@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { BadgeCheck, Loader2, RotateCw } from 'lucide-react';
 import { useAppContext } from '@/context/app-context';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
-import QRScanner from '@/components/qr-scanner';
 import { ApiError } from '@/services/api';
 import { getCurrentPosition, Coordinates, GeolocationError } from '@/services/geo';
 import { track } from '@/lib/observability';
 import { cn } from '@/lib/utils';
+
+// El lector de QR (html5-qrcode, ~110 KB) sólo se baja al abrir esta pantalla:
+// así no viaja con la portada de fiestea.es.
+const QRScanner = lazy(() => import('@/components/qr-scanner'));
 
 /**
  * Acceso directo por código, sin elegir antes el evento en la lista.
@@ -120,13 +123,15 @@ const LocationPage = () => {
           <p className="mt-1 text-body-md text-party-gray">{t('location.body')}</p>
         </div>
 
-        <QRScanner
-          onScanSuccess={(code) => void handleCode(code)}
-          isValidating={isValidating}
-          error={scanError}
-          disabled={!coords}
-          status={tarjeta}
-        />
+        <Suspense fallback={<div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-party-gray" /></div>}>
+          <QRScanner
+            onScanSuccess={(code) => void handleCode(code)}
+            isValidating={isValidating}
+            error={scanError}
+            disabled={!coords}
+            status={tarjeta}
+          />
+        </Suspense>
       </main>
 
       <Footer />

@@ -103,6 +103,31 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
   `firma-google\`) es usuario completo; el MCP `google-search-console` de
   `D:\Webs\Fiestea\.mcp.json` la usa. Nunca la de Deep Rock.
 
+## Repaso SEO (22-12-2026)
+
+- **Estado en Search Console** (propiedad `sc-domain:fiestea.es`, conectada por MCP): a 22-12 sólo
+  la portada estaba indexada; de las 938 URLs de `sitemap-fiestas.xml`, Google «no reconoce» casi
+  todas. Las páginas están bien (938 con 200, sin `noindex`, canónicas correctas, títulos únicos):
+  el problema era el descubrimiento.
+- **Enlaces en `index.html`**: la portada es la SPA y su HTML llega vacío. Dentro de `#root` hay un
+  `<nav class="boot-links">` con los enlaces a `/fiestas`, `/tardeo` y `/nochevieja` por ciudad (los
+  mismos del pie de la landing) para que Google los siga sin ejecutar JS; React lo sustituye al
+  arrancar. Un script lo oculta fuera de `fiestea.es` (app nativa, `app.fiestea.es`).
+- **Vistas por ciudad** (`api/seo.ts`, lo más buscado según las sugerencias de Google):
+  `/fiestas/<ciudad>/hoy`, `/fiestas/<ciudad>/fin-de-semana` (viernes a domingo), `/tardeo` y
+  `/tardeo/<ciudad>`. Tardeo = empieza entre las 14:00 y las 22:59 (hora de Madrid) o se llama
+  tardeo/afterwork/vermut/brunch. Todas en el sitemap.
+- **Títulos ≤ 70 caracteres y descripciones ≤ 158** (`recortar`, `salaCorta`, `conCiudad`,
+  `frases` en `api/_pagina.ts`): había 475 títulos largos (nombres de fiesta enormes y salas con la
+  dirección pegada). Mallorca tiene `alias: 'Palma de Mallorca'`, porque se busca «tardeo palma».
+- **Nochevieja** menciona «cotillón» y «fin de año», que es como también se busca.
+- **Velocidad**: el lector de QR (`html5-qrcode`, ~110 KB) iba en la carga de la portada porque
+  `LocationPage` lo importaba directamente; ahora es `lazy()`.
+- **Medir**: la cuota gratis de PageSpeed sin clave se agota; el firewall de Vercel da 429 a curl y a
+  Lighthouse desde el PC (los bots verificados de Google sí pasan). Mide desde el navegador.
+- **No hay API para pedir indexación** de páginas normales: se hace a mano en Search Console
+  (Inspección de URLs → Solicitar indexación), unas 10 al día.
+
 ## Firewall de Vercel contra robots (16-12-2026)
 
 - Proyecto `fiestea` (plan Hobby). Activados por la API (`vercel api
@@ -110,8 +135,11 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
   permiso de firewall): **Bot Protection = challenge** (los navegadores pasan
   sin notarlo; `curl`, Python, Scrapy o un navegador sin JavaScript reciben
   429) y **AI Bots = deny** (GPTBot y compañía, 403). Los robots verificados
-  (Googlebot, Bingbot, vistas previas de WhatsApp/Facebook/Telegram) no se
-  frenan. Estado: `vercel firewall status --project fiestea`.
+  (Googlebot, Bingbot) no se frenan. **Las vistas previas de WhatsApp sí**: las
+  pide el móvil de quien comparte, no un servidor de Meta, así que Vercel no
+  puede verificarlo y le da 429 (visto el 23-12-2026). Hace falta una regla de
+  bypass para `/event/`, `/api/share-`, `/og-image.png`,
+  `/fiesta`, `/discoteca`, `/tardeo` y `/nochevieja`, sólo para los agentes de vista previa. Estado: `vercel firewall status --project fiestea`.
 - Si un servicio legítimo deja de funcionar (un robot de vistas previas, una
   integración), mirar `vercel firewall traffic` y añadir una regla de bypass.
 - Esto protege fiestea.es y app.fiestea.es (Vercel), **no** la API de

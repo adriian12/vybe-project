@@ -49,6 +49,18 @@
       "destination": "/api/seo?ciudad=:ciudad"
     },
     {
+      "source": "/fiestas/:ciudad/:vista",
+      "destination": "/api/seo?ciudad=:ciudad&vista=:vista"
+    },
+    {
+      "source": "/tardeo",
+      "destination": "/api/seo?vista=tardeo"
+    },
+    {
+      "source": "/tardeo/:ciudad",
+      "destination": "/api/seo?ciudad=:ciudad&vista=tardeo"
+    },
+    {
       "source": "/sitemap-fiestas.xml",
       "destination": "/api/seo?tipo=sitemap"
     },
