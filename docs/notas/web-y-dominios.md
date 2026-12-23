@@ -128,6 +128,15 @@ Tras publicar, quien tenía la web abierta pide trozos (`lazy()`) que ya no exis
 - **No hay API para pedir indexación** de páginas normales: se hace a mano en Search Console
   (Inspección de URLs → Solicitar indexación), unas 10 al día.
 
+## Página de descarga para Instagram (23-12-2026)
+
+`fiestea.es/app-movil` (`api/_app-movil.ts`, la sirve `api/seo.ts?tipo=app-movil`) es adonde van el enlace de la bio y los
+anuncios; `#descargar` sigue en la landing. No usa la SPA. Botón fijo a la tienda del móvil que entra, carteles reales de la
+semana (sin repetir sala) y los cuatro idiomas dentro del propio fichero: los cambia el navegador, porque la página está en
+caché y es la misma para todos. Parámetros: `?ciudad=madrid` abre esa ciudad, `?lang=en` fuerza el idioma y los `utm_*` pasan
+a Google Play (sin ellos, `instagram/social/app-movil`). Los carteles salen de `share-image?formato=cartel` (480 × 600 JPG).
+Va con `noindex`. **Sin lenguaje de ligar ni Flechazo:** Meta revisa también la página a la que lleva el anuncio.
+
 ## Firewall de Vercel contra robots (16-12-2026)
 
 - Proyecto `fiestea` (plan Hobby). Activados por la API (`vercel api

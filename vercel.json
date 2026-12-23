@@ -65,6 +65,10 @@
       "destination": "/api/seo?tipo=sitemap"
     },
     {
+      "source": "/app-movil",
+      "destination": "/api/seo?tipo=app-movil"
+    },
+    {
       "source": "/nochevieja",
       "destination": "/api/fiestas"
     },

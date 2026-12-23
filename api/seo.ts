@@ -1,4 +1,5 @@
 import { APP_URL } from './_share.js';
+import { paginaAppMovil } from './_app-movil.js';
 import {
   CIUDADES,
   MADRID,
@@ -34,6 +35,7 @@ import type { FiestaBase } from './_pagina.js';
  *   /fiestas, /fiestas/<ciudad>  las de los próximos 7 días por ciudad
  *   /fiestas/<ciudad>/hoy, /fiestas/<ciudad>/fin-de-semana, /tardeo, /tardeo/<ciudad>
  *                                la misma lista filtrada (lo que más se busca)
+ *   /app-movil                   la página de descarga para Instagram (`_app-movil.ts`)
  *   /sitemap-fiestas.xml         todo lo anterior, de ayer a 120 días
  *
  * Datos: migración 171 (y `get_public_region_events`, 170), con la clave
@@ -476,6 +478,7 @@ export async function GET(request: Request): Promise<Response> {
   const tipo = q.get('tipo') ?? '';
   const limpio = (k: string) => (q.get(k) ?? '').toLowerCase();
   if (tipo === 'sitemap') return sitemap();
+  if (tipo === 'app-movil') return paginaAppMovil(cargarCiudad);
   if (tipo === 'fiesta') {
     const place = limpio('place');
     const slug = limpio('slug');

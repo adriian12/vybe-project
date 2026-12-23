@@ -55,7 +55,7 @@ const permitido = (raw: string): URL | null => {
   }
 };
 
-const porDefecto = () => Response.redirect(DEFAULT_IMAGE, 302);
+const generica = () => Response.redirect(DEFAULT_IMAGE, 302);
 
 let avifListo: Promise<void> | null = null;
 const prepararAvif = () =>
@@ -80,6 +80,9 @@ const abrir = async (bytes: Uint8Array) => {
 };
 
 export async function GET(request: Request): Promise<Response> {
+  // `formato=cartel`: sólo el cartel, recortado a 4:5 y ligero, para `/app-movil`; si no se puede, 404 y la página lo esconde.
+  const soloCartel = new URL(request.url).searchParams.get('formato') === 'cartel';
+  const porDefecto = soloCartel ? () => new Response(null, { status: 404 }) : generica;
   const id = eventIdOf(request);
   const ev = id ? await loadEventShare(id) : null;
   const url = ev?.poster_url ? permitido(ev.poster_url) : null;
@@ -97,6 +100,12 @@ export async function GET(request: Request): Promise<Response> {
     if (bytes.byteLength > MAX_BYTES) return porDefecto();
 
     const cartel = await abrir(bytes);
+    if (soloCartel) {
+      const chico = await cartel.resize(480, 600, { fit: 'cover' }).flatten({ background: '#111113' }).jpeg({ quality: 74, mozjpeg: true }).toBuffer();
+      return new Response(new Uint8Array(chico), {
+        headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400, s-maxage=604800' },
+      });
+    }
     const fondo = await cartel
       .clone()
       .resize(ANCHO, ALTO, { fit: 'cover' })
