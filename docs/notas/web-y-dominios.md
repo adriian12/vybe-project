@@ -148,7 +148,7 @@ Va con `noindex`. **Sin lenguaje de ligar ni Flechazo:** Meta revisa también la
   pide el móvil de quien comparte, no un servidor de Meta, así que Vercel no
   puede verificarlo y le da 429 (visto el 23-12-2026). Lo arregla la
   regla «Vistas previas de enlaces» (bypass): sólo en `/event/`, `/fiesta/`,
-  `/fiestas`, `/discoteca/`, `/tardeo`, `/nochevieja`, `/api/share-*` y
+  `/fiestas`, `/discoteca/`, `/tardeo`, `/nochevieja`, `/app-movil`, `/api/share-*` y
   `/og-image.png`, y sólo para agentes de vista previa. Si se añade una ruta
   pública que se comparta o un robot nuevo, hay que ponerlo también ahí. Estado: `vercel firewall status --project fiestea`.
 - Si un servicio legítimo deja de funcionar (un robot de vistas previas, una
